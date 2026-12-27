@@ -1,0 +1,188 @@
+{
+  "entities": {
+    "Workspace": {
+      "title": "Workspace",
+      "description": "Pharmacy owner workspace root storing pharmacy profile and sync settings.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "exchangeRate": { "type": "number" },
+        "defaultBranchId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "receiptWidth": { "type": "string", "enum": ["58mm", "80mm"] },
+        "licenseNumber": { "type": "string", "maxLength": 80 },
+        "address": { "type": "string", "maxLength": 200 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "name", "exchangeRate", "defaultBranchId", "receiptWidth", "createdAt", "updatedAt"]
+    },
+    "Branch": {
+      "title": "Branch",
+      "description": "Individual pharmacy branch synced under a workspace.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "city": { "type": "string", "maxLength": 60 },
+        "address": { "type": "string", "maxLength": 200 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "name", "city", "createdAt", "updatedAt"]
+    },
+    "Medicine": {
+      "title": "Medicine",
+      "description": "Medicine record in the pharmacy catalog and branch inventory.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "branchId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "tradeNameAr": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "tradeNameEn": { "type": "string", "maxLength": 140 },
+        "activeIngredient": { "type": "string", "maxLength": 160 },
+        "company": { "type": "string", "maxLength": 100 },
+        "category": { "type": "string", "maxLength": 80 },
+        "dosageForm": { "type": "string", "maxLength": 60 },
+        "barcode": { "type": "string", "maxLength": 64 },
+        "costSyp": { "type": "number" },
+        "priceSyp": { "type": "number" },
+        "stock": { "type": "number" },
+        "minStock": { "type": "number" },
+        "expiryDate": { "type": "string", "maxLength": 20 },
+        "batchNumber": { "type": "string", "maxLength": 60 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "branchId", "tradeNameAr", "company", "costSyp", "priceSyp", "stock", "minStock", "expiryDate", "updatedAt"]
+    },
+    "Sale": {
+      "title": "Sale",
+      "description": "Completed POS sale summary synced across branches.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "branchId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "invoiceNumber": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "itemsSummary": { "type": "string", "maxLength": 600 },
+        "itemsCount": { "type": "number" },
+        "subtotalSyp": { "type": "number" },
+        "discountSyp": { "type": "number" },
+        "totalSyp": { "type": "number" },
+        "costTotalSyp": { "type": "number" },
+        "profitSyp": { "type": "number" },
+        "paidSyp": { "type": "number" },
+        "currency": { "type": "string", "enum": ["SYP", "USD"] },
+        "exchangeRateUsed": { "type": "number" },
+        "paymentType": { "type": "string", "enum": ["cash", "credit", "insurance"] },
+        "customerName": { "type": "string", "maxLength": 120 },
+        "insurerName": { "type": "string", "maxLength": 120 },
+        "coveragePercent": { "type": "number" },
+        "insuranceShareSyp": { "type": "number" },
+        "patientShareSyp": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "branchId", "invoiceNumber", "itemsCount", "subtotalSyp", "discountSyp", "totalSyp", "costTotalSyp", "profitSyp", "paidSyp", "currency", "exchangeRateUsed", "paymentType", "createdAt"]
+    },
+    "Supplier": {
+      "title": "Supplier",
+      "description": "Pharmaceutical warehouse or distributor supplier account.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "city": { "type": "string", "maxLength": 60 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "balanceSyp": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "name", "balanceSyp", "updatedAt"]
+    },
+    "Purchase": {
+      "title": "Purchase",
+      "description": "Purchase invoice recorded from a supplier.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "branchId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "invoiceNumber": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "supplierId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "supplierName": { "type": "string", "maxLength": 120 },
+        "totalSyp": { "type": "number" },
+        "paidSyp": { "type": "number" },
+        "itemsCount": { "type": "number" },
+        "notes": { "type": "string", "maxLength": 300 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "branchId", "invoiceNumber", "supplierId", "supplierName", "totalSyp", "paidSyp", "itemsCount", "createdAt"]
+    },
+    "Customer": {
+      "title": "Customer",
+      "description": "Customer debt ledger account (PII restricted strictly to owner).",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "notes": { "type": "string", "maxLength": 300 },
+        "balanceSyp": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "name", "balanceSyp", "updatedAt"]
+    },
+    "InsuranceClaim": {
+      "title": "InsuranceClaim",
+      "description": "Syndicate or health insurance claim waiting for settlement.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "branchId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "invoiceNumber": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "insurerName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "patientName": { "type": "string", "maxLength": 120 },
+        "policyNumber": { "type": "string", "maxLength": 60 },
+        "amountSyp": { "type": "number" },
+        "coveragePercent": { "type": "number" },
+        "status": { "type": "string", "enum": ["pending", "submitted", "collected"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "branchId", "invoiceNumber", "insurerName", "amountSyp", "coveragePercent", "status", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/workspaces/{workspaceId}": {
+      "schema": { "$ref": "Workspace" },
+      "description": "Owner-scoped pharmacy workspace configuration."
+    },
+    "/workspaces/{workspaceId}/branches/{branchId}": {
+      "schema": { "$ref": "Branch" },
+      "description": "Pharmacy branches connected to the workspace."
+    },
+    "/workspaces/{workspaceId}/medicines/{medicineId}": {
+      "schema": { "$ref": "Medicine" },
+      "description": "Syrian drug catalog and branch inventory."
+    },
+    "/workspaces/{workspaceId}/sales/{saleId}": {
+      "schema": { "$ref": "Sale" },
+      "description": "POS invoices synced across branches."
+    },
+    "/workspaces/{workspaceId}/suppliers/{supplierId}": {
+      "schema": { "$ref": "Supplier" },
+      "description": "Drug warehouses and supplier balances."
+    },
+    "/workspaces/{workspaceId}/purchases/{purchaseId}": {
+      "schema": { "$ref": "Purchase" },
+      "description": "Incoming supplier purchase invoices."
+    },
+    "/workspaces/{workspaceId}/customers/{customerId}": {
+      "schema": { "$ref": "Customer" },
+      "description": "Private customer credit/debt ledger."
+    },
+    "/workspaces/{workspaceId}/claims/{claimId}": {
+      "schema": { "$ref": "InsuranceClaim" },
+      "description": "Insurance and syndicate reimbursement claims."
+    }
+  }
+}

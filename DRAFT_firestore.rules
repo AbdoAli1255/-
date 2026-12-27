@@ -1,0 +1,292 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedInVerified() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isOwnerOfWorkspace(workspaceId) {
+      return isSignedInVerified()
+        && isValidId(workspaceId)
+        && get(/databases/$(database)/documents/workspaces/$(workspaceId)).data.ownerId == request.auth.uid;
+    }
+
+    function isValidOptString(data, key, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    function isValidWorkspace(data) {
+      return data.keys().hasAll(['ownerId', 'name', 'exchangeRate', 'defaultBranchId', 'receiptWidth', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'name', 'exchangeRate', 'defaultBranchId', 'receiptWidth', 'licenseNumber', 'address', 'phone', 'createdAt', 'updatedAt'])
+        && data.ownerId is string && isValidId(data.ownerId) && data.ownerId == request.auth.uid
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && data.exchangeRate is number && data.exchangeRate > 0 && data.exchangeRate <= 10000000
+        && data.defaultBranchId is string && isValidId(data.defaultBranchId)
+        && data.receiptWidth in ['58mm', '80mm']
+        && isValidOptString(data, 'licenseNumber', 80)
+        && isValidOptString(data, 'address', 200)
+        && isValidOptString(data, 'phone', 40)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidBranch(data) {
+      return data.keys().hasAll(['ownerId', 'name', 'city', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'name', 'city', 'address', 'phone', 'createdAt', 'updatedAt'])
+        && data.ownerId is string && isValidId(data.ownerId) && data.ownerId == request.auth.uid
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 100
+        && data.city is string && data.city.size() <= 60
+        && isValidOptString(data, 'address', 200)
+        && isValidOptString(data, 'phone', 40)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMedicine(data) {
+      return data.keys().hasAll(['ownerId', 'branchId', 'tradeNameAr', 'company', 'costSyp', 'priceSyp', 'stock', 'minStock', 'expiryDate', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'branchId', 'tradeNameAr', 'tradeNameEn', 'activeIngredient', 'company', 'category', 'dosageForm', 'barcode', 'costSyp', 'priceSyp', 'stock', 'minStock', 'expiryDate', 'batchNumber', 'updatedAt'])
+        && data.ownerId is string && isValidId(data.ownerId) && data.ownerId == request.auth.uid
+        && data.branchId is string && isValidId(data.branchId)
+        && data.tradeNameAr is string && data.tradeNameAr.size() >= 1 && data.tradeNameAr.size() <= 140
+        && isValidOptString(data, 'tradeNameEn', 140)
+        && isValidOptString(data, 'activeIngredient', 160)
+        && data.company is string && data.company.size() <= 100
+        && isValidOptString(data, 'category', 80)
+        && isValidOptString(data, 'dosageForm', 60)
+        && isValidOptString(data, 'barcode', 64)
+        && data.costSyp is number && data.costSyp >= 0 && data.costSyp <= 1000000000
+        && data.priceSyp is number && data.priceSyp >= 0 && data.priceSyp <= 1000000000
+        && data.stock is number && data.stock >= 0 && data.stock <= 1000000
+        && data.minStock is number && data.minStock >= 0 && data.minStock <= 100000
+        && data.expiryDate is string && data.expiryDate.size() <= 20
+        && isValidOptString(data, 'batchNumber', 60)
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSale(data) {
+      return data.keys().hasAll(['ownerId', 'branchId', 'invoiceNumber', 'itemsCount', 'subtotalSyp', 'discountSyp', 'totalSyp', 'costTotalSyp', 'profitSyp', 'paidSyp', 'currency', 'exchangeRateUsed', 'paymentType', 'createdAt'])
+        && data.keys().hasOnly(['ownerId', 'branchId', 'invoiceNumber', 'itemsSummary', 'itemsCount', 'subtotalSyp', 'discountSyp', 'totalSyp', 'costTotalSyp', 'profitSyp', 'paidSyp', 'currency', 'exchangeRateUsed', 'paymentType', 'customerName', 'insurerName', 'coveragePercent', 'insuranceShareSyp', 'patientShareSyp', 'createdAt'])
+        && data.ownerId is string && isValidId(data.ownerId) && data.ownerId == request.auth.uid
+        && data.branchId is string && isValidId(data.branchId)
+        && data.invoiceNumber is string && data.invoiceNumber.size() >= 1 && data.invoiceNumber.size() <= 60
+        && isValidOptString(data, 'itemsSummary', 600)
+        && data.itemsCount is number && data.itemsCount >= 1 && data.itemsCount <= 10000
+        && data.subtotalSyp is number && data.subtotalSyp >= 0 && data.subtotalSyp <= 10000000000
+        && data.discountSyp is number && data.discountSyp >= 0 && data.discountSyp <= 10000000000
+        && data.totalSyp is number && data.totalSyp >= 0 && data.totalSyp <= 10000000000
+        && data.costTotalSyp is number && data.costTotalSyp >= 0 && data.costTotalSyp <= 10000000000
+        && data.profitSyp is number && data.profitSyp >= -10000000000 && data.profitSyp <= 10000000000
+        && data.paidSyp is number && data.paidSyp >= 0 && data.paidSyp <= 10000000000
+        && data.currency in ['SYP', 'USD']
+        && data.exchangeRateUsed is number && data.exchangeRateUsed > 0 && data.exchangeRateUsed <= 10000000
+        && data.paymentType in ['cash', 'credit', 'insurance']
+        && isValidOptString(data, 'customerName', 120)
+        && isValidOptString(data, 'insurerName', 120)
+        && (!('coveragePercent' in data) || (data.coveragePercent is number && data.coveragePercent >= 0 && data.coveragePercent <= 100))
+        && (!('insuranceShareSyp' in data) || (data.insuranceShareSyp is number && data.insuranceShareSyp >= 0 && data.insuranceShareSyp <= 10000000000))
+        && (!('patientShareSyp' in data) || (data.patientShareSyp is number && data.patientShareSyp >= 0 && data.patientShareSyp <= 10000000000))
+        && data.createdAt is timestamp;
+    }
+
+    function isValidSupplier(data) {
+      return data.keys().hasAll(['ownerId', 'name', 'balanceSyp', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'name', 'city', 'phone', 'balanceSyp', 'updatedAt'])
+        && data.ownerId is string && isValidId(data.ownerId) && data.ownerId == request.auth.uid
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && isValidOptString(data, 'city', 60)
+        && isValidOptString(data, 'phone', 40)
+        && data.balanceSyp is number && data.balanceSyp >= -10000000000 && data.balanceSyp <= 10000000000
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPurchase(data) {
+      return data.keys().hasAll(['ownerId', 'branchId', 'invoiceNumber', 'supplierId', 'supplierName', 'totalSyp', 'paidSyp', 'itemsCount', 'createdAt'])
+        && data.keys().hasOnly(['ownerId', 'branchId', 'invoiceNumber', 'supplierId', 'supplierName', 'totalSyp', 'paidSyp', 'itemsCount', 'notes', 'createdAt'])
+        && data.ownerId is string && isValidId(data.ownerId) && data.ownerId == request.auth.uid
+        && data.branchId is string && isValidId(data.branchId)
+        && data.invoiceNumber is string && data.invoiceNumber.size() >= 1 && data.invoiceNumber.size() <= 60
+        && data.supplierId is string && isValidId(data.supplierId)
+        && data.supplierName is string && data.supplierName.size() <= 120
+        && data.totalSyp is number && data.totalSyp >= 0 && data.totalSyp <= 10000000000
+        && data.paidSyp is number && data.paidSyp >= 0 && data.paidSyp <= 10000000000
+        && data.itemsCount is number && data.itemsCount >= 1 && data.itemsCount <= 10000
+        && isValidOptString(data, 'notes', 300)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidCustomer(data) {
+      return data.keys().hasAll(['ownerId', 'name', 'balanceSyp', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'name', 'phone', 'notes', 'balanceSyp', 'updatedAt'])
+        && data.ownerId is string && isValidId(data.ownerId) && data.ownerId == request.auth.uid
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && isValidOptString(data, 'phone', 40)
+        && isValidOptString(data, 'notes', 300)
+        && data.balanceSyp is number && data.balanceSyp >= -10000000000 && data.balanceSyp <= 10000000000
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidClaim(data) {
+      return data.keys().hasAll(['ownerId', 'branchId', 'invoiceNumber', 'insurerName', 'amountSyp', 'coveragePercent', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'branchId', 'invoiceNumber', 'insurerName', 'patientName', 'policyNumber', 'amountSyp', 'coveragePercent', 'status', 'createdAt', 'updatedAt'])
+        && data.ownerId is string && isValidId(data.ownerId) && data.ownerId == request.auth.uid
+        && data.branchId is string && isValidId(data.branchId)
+        && data.invoiceNumber is string && data.invoiceNumber.size() >= 1 && data.invoiceNumber.size() <= 60
+        && data.insurerName is string && data.insurerName.size() >= 1 && data.insurerName.size() <= 120
+        && isValidOptString(data, 'patientName', 120)
+        && isValidOptString(data, 'policyNumber', 60)
+        && data.amountSyp is number && data.amountSyp >= 0 && data.amountSyp <= 10000000000
+        && data.coveragePercent is number && data.coveragePercent >= 0 && data.coveragePercent <= 100
+        && data.status in ['pending', 'submitted', 'collected']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /workspaces/{workspaceId} {
+      allow get: if isSignedInVerified() && isValidId(workspaceId) && existing().ownerId == request.auth.uid;
+      allow list: if isSignedInVerified() && resource.data.ownerId == request.auth.uid;
+      allow create: if isSignedInVerified() && isValidId(workspaceId) && workspaceId == request.auth.uid
+        && isValidWorkspace(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isSignedInVerified() && isValidId(workspaceId)
+        && isValidWorkspace(incoming())
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'exchangeRate', 'defaultBranchId', 'receiptWidth', 'licenseNumber', 'address', 'phone', 'updatedAt']);
+      allow delete: if false;
+
+      match /branches/{branchId} {
+        allow get: if isOwnerOfWorkspace(workspaceId) && isValidId(branchId) && existing().ownerId == request.auth.uid;
+        allow list: if isOwnerOfWorkspace(workspaceId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isSignedInVerified() && isValidId(branchId)
+          && isValidBranch(incoming())
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && isOwnerOfWorkspace(workspaceId);
+        allow update: if isSignedInVerified() && isValidId(branchId)
+          && isValidBranch(incoming())
+          && existing().ownerId == request.auth.uid
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'city', 'address', 'phone', 'updatedAt'])
+          && isOwnerOfWorkspace(workspaceId);
+        allow delete: if isOwnerOfWorkspace(workspaceId) && isValidId(branchId) && existing().ownerId == request.auth.uid;
+      }
+
+      match /medicines/{medicineId} {
+        allow get: if isOwnerOfWorkspace(workspaceId) && isValidId(medicineId) && existing().ownerId == request.auth.uid;
+        allow list: if isOwnerOfWorkspace(workspaceId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isSignedInVerified() && isValidId(medicineId)
+          && isValidMedicine(incoming())
+          && incoming().updatedAt == request.time
+          && isOwnerOfWorkspace(workspaceId);
+        allow update: if isSignedInVerified() && isValidId(medicineId)
+          && isValidMedicine(incoming())
+          && existing().ownerId == request.auth.uid
+          && incoming().ownerId == existing().ownerId
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['branchId', 'tradeNameAr', 'tradeNameEn', 'activeIngredient', 'company', 'category', 'dosageForm', 'barcode', 'costSyp', 'priceSyp', 'stock', 'minStock', 'expiryDate', 'batchNumber', 'updatedAt'])
+          && isOwnerOfWorkspace(workspaceId);
+        allow delete: if isOwnerOfWorkspace(workspaceId) && isValidId(medicineId) && existing().ownerId == request.auth.uid;
+      }
+
+      match /sales/{saleId} {
+        allow get: if isOwnerOfWorkspace(workspaceId) && isValidId(saleId) && existing().ownerId == request.auth.uid;
+        allow list: if isOwnerOfWorkspace(workspaceId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isSignedInVerified() && isValidId(saleId)
+          && isValidSale(incoming())
+          && incoming().createdAt == request.time
+          && isOwnerOfWorkspace(workspaceId);
+        allow update: if false;
+        allow delete: if false;
+      }
+
+      match /suppliers/{supplierId} {
+        allow get: if isOwnerOfWorkspace(workspaceId) && isValidId(supplierId) && existing().ownerId == request.auth.uid;
+        allow list: if isOwnerOfWorkspace(workspaceId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isSignedInVerified() && isValidId(supplierId)
+          && isValidSupplier(incoming())
+          && incoming().updatedAt == request.time
+          && isOwnerOfWorkspace(workspaceId);
+        allow update: if isSignedInVerified() && isValidId(supplierId)
+          && isValidSupplier(incoming())
+          && existing().ownerId == request.auth.uid
+          && incoming().ownerId == existing().ownerId
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'city', 'phone', 'balanceSyp', 'updatedAt'])
+          && isOwnerOfWorkspace(workspaceId);
+        allow delete: if isOwnerOfWorkspace(workspaceId) && isValidId(supplierId) && existing().ownerId == request.auth.uid;
+      }
+
+      match /purchases/{purchaseId} {
+        allow get: if isOwnerOfWorkspace(workspaceId) && isValidId(purchaseId) && existing().ownerId == request.auth.uid;
+        allow list: if isOwnerOfWorkspace(workspaceId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isSignedInVerified() && isValidId(purchaseId)
+          && isValidPurchase(incoming())
+          && incoming().createdAt == request.time
+          && isOwnerOfWorkspace(workspaceId);
+        allow update: if false;
+        allow delete: if false;
+      }
+
+      match /customers/{customerId} {
+        allow get: if isOwnerOfWorkspace(workspaceId) && isValidId(customerId) && existing().ownerId == request.auth.uid;
+        allow list: if isOwnerOfWorkspace(workspaceId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isSignedInVerified() && isValidId(customerId)
+          && isValidCustomer(incoming())
+          && incoming().updatedAt == request.time
+          && isOwnerOfWorkspace(workspaceId);
+        allow update: if isSignedInVerified() && isValidId(customerId)
+          && isValidCustomer(incoming())
+          && existing().ownerId == request.auth.uid
+          && incoming().ownerId == existing().ownerId
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'phone', 'notes', 'balanceSyp', 'updatedAt'])
+          && isOwnerOfWorkspace(workspaceId);
+        allow delete: if isOwnerOfWorkspace(workspaceId) && isValidId(customerId) && existing().ownerId == request.auth.uid;
+      }
+
+      match /claims/{claimId} {
+        allow get: if isOwnerOfWorkspace(workspaceId) && isValidId(claimId) && existing().ownerId == request.auth.uid;
+        allow list: if isOwnerOfWorkspace(workspaceId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isSignedInVerified() && isValidId(claimId)
+          && isValidClaim(incoming())
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && isOwnerOfWorkspace(workspaceId);
+        allow update: if isSignedInVerified() && isValidId(claimId)
+          && isValidClaim(incoming())
+          && existing().ownerId == request.auth.uid
+          && existing().status != 'collected'
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+          && isOwnerOfWorkspace(workspaceId);
+        allow delete: if false;
+      }
+    }
+  }
+}

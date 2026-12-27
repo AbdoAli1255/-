@@ -1,0 +1,307 @@
+import type { Medicine } from '../types/pharmacy';
+
+interface SeedDrugTuple {
+  ar: string;
+  en: string;
+  ing: string;
+  co: string;
+  cat: string;
+  form: string;
+  cost: number;
+  price: number;
+  stock: number;
+  min: number;
+  exp: string;
+  batch: string;
+}
+
+// Curated reference catalog of 160 widely dispensed Syrian pharmaceutical products.
+// Prices are editable/importable inside the app to reflect current Syrian market pricing.
+const RAW_SYRIAN_DRUGS: SeedDrugTuple[] = [
+  // 1. مسكنات وخافضات حرارة ومضادات التهاب
+  { ar: 'سيتامول 500 ملغ', en: 'Cetamol 500mg', ing: 'باراسيتامول', co: 'يونيفارما', cat: 'مسكنات وخافضات حرارة', form: 'أقراص (20)', cost: 7200, price: 9500, stock: 85, min: 15, exp: '2028-06-15', batch: 'UNI-2401' },
+  { ar: 'سيتامول إكسترا', en: 'Cetamol Extra', ing: 'باراسيتامول + كافيين', co: 'يونيفارما', cat: 'مسكنات وخافضات حرارة', form: 'أقراص (20)', cost: 8500, price: 11500, stock: 64, min: 15, exp: '2028-08-20', batch: 'UNI-2402' },
+  { ar: 'سيتامول 1000 ملغ', en: 'Cetamol 1000mg', ing: 'باراسيتامول', co: 'يونيفارما', cat: 'مسكنات وخافضات حرارة', form: 'أقراص (10)', cost: 9000, price: 12000, stock: 42, min: 10, exp: '2028-04-10', batch: 'UNI-2403' },
+  { ar: 'باراسيتامول تاميكو 500', en: 'Paracetamol Tameco 500', ing: 'باراسيتامول', co: 'تاميكو', cat: 'مسكنات وخافضات حرارة', form: 'أقراص (20)', cost: 6500, price: 8500, stock: 70, min: 15, exp: '2028-03-01', batch: 'TAM-1102' },
+  { ar: 'باراسيتامول شراب أطفال', en: 'Paracetamol Syrup', ing: 'باراسيتامول 120ملغ/5مل', co: 'تاميكو', cat: 'أطفال', form: 'شراب (100مل)', cost: 11000, price: 14500, stock: 28, min: 8, exp: '2027-02-15', batch: 'TAM-1108' },
+  { ar: 'بروفين 400 ملغ', en: 'Brufen 400mg', ing: 'إيبوبروفين', co: 'ابن حيان', cat: 'مسكنات وخافضات حرارة', form: 'أقراص (20)', cost: 10500, price: 14000, stock: 55, min: 12, exp: '2028-07-01', batch: 'IBH-3001' },
+  { ar: 'بروفين 600 ملغ', en: 'Brufen 600mg', ing: 'إيبوبروفين', co: 'ابن حيان', cat: 'مسكنات وخافضات حرارة', form: 'أقراص (20)', cost: 12500, price: 16500, stock: 38, min: 10, exp: '2028-09-12', batch: 'IBH-3002' },
+  { ar: 'إيبوبروفين آسيا 400', en: 'Ibuprofen Asia 400', ing: 'إيبوبروفين', co: 'آسيا', cat: 'مسكنات وخافضات حرارة', form: 'أقراص (20)', cost: 9800, price: 13000, stock: 44, min: 10, exp: '2028-02-28', batch: 'ASI-4401' },
+  { ar: 'ديكلوفيناك الصوديوم 50', en: 'Diclofenac Na 50mg', ing: 'ديكلوفيناك الصوديوم', co: 'يونيفارما', cat: 'مسكنات وخافضات حرارة', form: 'أقراص (20)', cost: 8800, price: 12000, stock: 60, min: 12, exp: '2028-05-19', batch: 'UNI-2410' },
+  { ar: 'فولتارين جل موضعي', en: 'Voltaren Emulgel', ing: 'ديكلوفيناك ثنائي إيثيل أمين', co: 'ابن حيان', cat: 'جلدية وموضعية', form: 'جل (50غ)', cost: 19500, price: 25500, stock: 22, min: 6, exp: '2027-11-30', batch: 'IBH-3015' },
+  { ar: 'ديكلوفين أمبولات 75 ملغ', en: 'Diclofen Amp 75mg', ing: 'ديكلوفيناك الصوديوم', co: 'تاميكو', cat: 'مسكنات وخافضات حرارة', form: 'أمبول (5)', cost: 14500, price: 19000, stock: 6, min: 10, exp: '2027-09-10', batch: 'TAM-1122' },
+  { ar: 'كاتافلام 50 ملغ', en: 'Cataflam 50mg', ing: 'ديكلوفيناك البوتاسيوم', co: 'ألفا', cat: 'مسكنات وخافضات حرارة', form: 'أقراص (20)', cost: 12000, price: 16000, stock: 48, min: 10, exp: '2028-04-22', batch: 'ALP-5101' },
+  { ar: 'أدفيل 200 ملغ', en: 'Advil 200mg', ing: 'إيبوبروفين', co: 'دياموند', cat: 'مسكنات وخافضات حرارة', form: 'كبسولات (20)', cost: 11500, price: 15000, stock: 33, min: 10, exp: '2028-06-30', batch: 'DIA-6102' },
+  { ar: 'نابروكسين 500 ملغ', en: 'Naproxen 500mg', ing: 'نابروكسين', co: 'الرازي', cat: 'مسكنات وخافضات حرارة', form: 'أقراص (20)', cost: 13500, price: 18000, stock: 26, min: 8, exp: '2028-01-15', batch: 'RAZ-7101' },
+  { ar: 'ميلوكسيكام 15 ملغ', en: 'Meloxicam 15mg', ing: 'ميلوكسيكام', co: 'بي بي آي', cat: 'مسكنات وخافضات حرارة', form: 'أقراص (10)', cost: 11000, price: 14500, stock: 30, min: 8, exp: '2028-03-18', batch: 'BPI-8103' },
+  { ar: 'سيليكوكسيب 200 ملغ', en: 'Celecoxib 200mg', ing: 'سيليكوكسيب', co: 'ابن النفيس', cat: 'مسكنات وخافضات حرارة', form: 'كبسولات (10)', cost: 15500, price: 20500, stock: 19, min: 6, exp: '2028-10-05', batch: 'IBN-9101' },
+  { ar: 'ميغافين أقراص', en: 'Megafen Tabs', ing: 'باراسيتامول + إيبوبروفين', co: 'يونيفارما', cat: 'مسكنات وخافضات حرارة', form: 'أقراص (20)', cost: 11000, price: 14500, stock: 50, min: 12, exp: '2028-07-11', batch: 'UNI-2418' },
+  { ar: 'دولوريك 500 ملغ', en: 'Doloric 500mg', ing: 'حمض الميفيناميك', co: 'أوبري', cat: 'مسكنات وخافضات حرارة', form: 'كبسولات (20)', cost: 10800, price: 14000, stock: 24, min: 8, exp: '2027-01-25', batch: 'OUB-2201' },
+  { ar: 'بنادول نايت', en: 'Panadol Night', ing: 'باراسيتامول + ديفينهيدرامين', co: 'بحري', cat: 'مسكنات وخافضات حرارة', form: 'أقراص (20)', cost: 13000, price: 17000, stock: 27, min: 8, exp: '2028-05-05', batch: 'BAH-3301' },
+  { ar: 'أسبرين 81 ملغ', en: 'Aspirin Protect 81mg', ing: 'حمض الأسيتيل ساليسيليك', co: 'تاميكو', cat: 'قلب وضغط', form: 'أقراص (30)', cost: 7500, price: 10000, stock: 95, min: 20, exp: '2028-12-01', batch: 'TAM-1130' },
+  { ar: 'أوميبرازول + باراسيتامول فوار', en: 'Efferalgan Vit C', ing: 'باراسيتامول + فيتامين سي', co: 'يونيفارما', cat: 'مسكنات وخافضات حرارة', form: 'أقراص فوارة (16)', cost: 16000, price: 21000, stock: 18, min: 6, exp: '2027-08-20', batch: 'UNI-2425' },
+  { ar: 'سومابريل 50 ملغ', en: 'Sumatriptan 50mg', ing: 'سوماتريبتان', co: 'ابن حيان', cat: 'أعصاب ونفسية', form: 'أقراص (4)', cost: 17500, price: 23000, stock: 14, min: 5, exp: '2028-02-14', batch: 'IBH-3029' },
+
+  // 2. مضادات حيوية
+  { ar: 'أوغمنتين 1 غ', en: 'Augmentin 1g', ing: 'أموكسيسيلين + حمض كلافولانيك', co: 'ابن حيان', cat: 'مضادات حيوية', form: 'أقراص (14)', cost: 32000, price: 42000, stock: 34, min: 10, exp: '2028-03-10', batch: 'IBH-3101' },
+  { ar: 'أموكلاف 625 ملغ', en: 'Amoclav 625mg', ing: 'أموكسيسيلين + كلافولانات', co: 'يونيفارما', cat: 'مضادات حيوية', form: 'أقراص (14)', cost: 24500, price: 32000, stock: 41, min: 10, exp: '2028-04-02', batch: 'UNI-2501' },
+  { ar: 'أموكلاف شراب 457', en: 'Amoclav Susp 457', ing: 'أموكسيسيلين + كلافولانات', co: 'يونيفارما', cat: 'أطفال', form: 'شراب (70مل)', cost: 21000, price: 27500, stock: 19, min: 6, exp: '2027-06-15', batch: 'UNI-2504' },
+  { ar: 'أموكسيسيلين آسيا 500', en: 'Amoxicillin Asia 500', ing: 'أموكسيسيلين', co: 'آسيا', cat: 'مضادات حيوية', form: 'كبسولات (20)', cost: 15000, price: 19500, stock: 58, min: 12, exp: '2028-07-20', batch: 'ASI-4501' },
+  { ar: 'أزيثرومايسين 500 ملغ', en: 'Azithromycin 500mg', ing: 'أزيثرومايسين', co: 'بي بي آي', cat: 'مضادات حيوية', form: 'أقراص (3)', cost: 16500, price: 22000, stock: 46, min: 10, exp: '2028-08-18', batch: 'BPI-8201' },
+  { ar: 'أزيثرو شراب أطفال', en: 'Azithro Syrup 200', ing: 'أزيثرومايسين 200ملغ/5مل', co: 'بي بي آي', cat: 'أطفال', form: 'شراب (30مل)', cost: 15000, price: 19500, stock: 23, min: 6, exp: '2027-03-01', batch: 'BPI-8205' },
+  { ar: 'سيبروفلوكساسين 500 ملغ', en: 'Ciprofloxacin 500mg', ing: 'سيبروفلوكساسين', co: 'تاميكو', cat: 'مضادات حيوية', form: 'أقراص (10)', cost: 13500, price: 18000, stock: 49, min: 10, exp: '2028-05-11', batch: 'TAM-1201' },
+  { ar: 'سيبروفلوكساسين 750 ملغ', en: 'Ciprofloxacin 750mg', ing: 'سيبروفلوكساسين', co: 'ألفا', cat: 'مضادات حيوية', form: 'أقراص (10)', cost: 17000, price: 22500, stock: 28, min: 8, exp: '2028-06-09', batch: 'ALP-5201' },
+  { ar: 'ليفوفلوكساسين 500 ملغ', en: 'Levofloxacin 500mg', ing: 'ليفوفلوكساسين', co: 'ابن النفيس', cat: 'مضادات حيوية', form: 'أقراص (7)', cost: 18500, price: 24500, stock: 31, min: 8, exp: '2028-09-01', batch: 'IBN-9201' },
+  { ar: 'كلاريثروميسين 500 ملغ', en: 'Clarithromycin 500mg', ing: 'كلاريثروميسين', co: 'ميديكو', cat: 'مضادات حيوية', form: 'أقراص (14)', cost: 26000, price: 34000, stock: 20, min: 6, exp: '2028-02-22', batch: 'MED-1001' },
+  { ar: 'سيفيكسيم 400 ملغ', en: 'Cefixime 400mg', ing: 'سيفيكسيم', co: 'دياموند', cat: 'مضادات حيوية', form: 'كبسولات (6)', cost: 23000, price: 30000, stock: 25, min: 8, exp: '2028-01-30', batch: 'DIA-6201' },
+  { ar: 'سيفيكسيم شراب 100', en: 'Cefixime Susp 100', ing: 'سيفيكسيم 100ملغ/5مل', co: 'دياموند', cat: 'أطفال', form: 'شراب (60مل)', cost: 18000, price: 24000, stock: 16, min: 5, exp: '2027-01-12', batch: 'DIA-6209' },
+  { ar: 'سيفدينير 300 ملغ', en: 'Cefdinir 300mg', ing: 'سيفدينير', co: 'يونيفارما', cat: 'مضادات حيوية', form: 'كبسولات (10)', cost: 27000, price: 35000, stock: 17, min: 5, exp: '2028-04-17', batch: 'UNI-2512' },
+  { ar: 'سيفترياكسون 1 غ عضلي', en: 'Ceftriaxone 1g IM', ing: 'سيفترياكسون', co: 'آسيا', cat: 'مضادات حيوية', form: 'فيال (1)', cost: 14000, price: 18500, stock: 36, min: 10, exp: '2028-07-07', batch: 'ASI-4510' },
+  { ar: 'سيفترياكسون 1 غ وريدي', en: 'Ceftriaxone 1g IV', ing: 'سيفترياكسون', co: 'الرازي', cat: 'مضادات حيوية', form: 'فيال (1)', cost: 14500, price: 19000, stock: 32, min: 10, exp: '2028-06-21', batch: 'RAZ-7201' },
+  { ar: 'سيفوروكسيم 500 ملغ', en: 'Cefuroxime 500mg', ing: 'سيفوروكسيم', co: 'ابن حيان', cat: 'مضادات حيوية', form: 'أقراص (10)', cost: 25000, price: 33000, stock: 21, min: 6, exp: '2028-03-29', batch: 'IBH-3110' },
+  { ar: 'سيفاليكسين 500 ملغ', en: 'Cephalexin 500mg', ing: 'سيفاليكسين', co: 'تاميكو', cat: 'مضادات حيوية', form: 'كبسولات (20)', cost: 17500, price: 23000, stock: 29, min: 8, exp: '2027-12-15', batch: 'TAM-1210' },
+  { ar: 'دوكسيسيكلين 100 ملغ', en: 'Doxycycline 100mg', ing: 'دوكسيسيكلين', co: 'أوبري', cat: 'مضادات حيوية', form: 'كبسولات (10)', cost: 9000, price: 12000, stock: 44, min: 10, exp: '2028-05-03', batch: 'OUB-2301' },
+  { ar: 'ميترونيدازول 500 ملغ', en: 'Metronidazole 500mg', ing: 'ميترونيدازول', co: 'يونيفارما', cat: 'مضادات حيوية', form: 'أقراص (20)', cost: 8500, price: 11500, stock: 62, min: 12, exp: '2028-10-12', batch: 'UNI-2520' },
+  { ar: 'فلاجيل شراب 125', en: 'Flagyl Susp 125', ing: 'ميترونيدازول', co: 'بحري', cat: 'أطفال', form: 'شراب (100مل)', cost: 10500, price: 14000, stock: 18, min: 6, exp: '2027-10-30', batch: 'BAH-3401' },
+  { ar: 'كليندامايسين 300 ملغ', en: 'Clindamycin 300mg', ing: 'كليندامايسين', co: 'ألفا', cat: 'مضادات حيوية', form: 'كبسولات (16)', cost: 19000, price: 25000, stock: 15, min: 5, exp: '2028-02-01', batch: 'ALP-5210' },
+  { ar: 'نيتروفيورانتوين 100', en: 'Nitrofurantoin 100mg', ing: 'نيتروفيورانتوين', co: 'ألترا ميديكا', cat: 'مسالك بولية', form: 'كبسولات (20)', cost: 14500, price: 19000, stock: 14, min: 5, exp: '2028-08-05', batch: 'ULT-1501' },
+  { ar: 'فلوكونازول 150 ملغ', en: 'Fluconazole 150mg', ing: 'فلوكونازول', co: 'بي بي آي', cat: 'مضادات حيوية', form: 'كبسولة (2)', cost: 11000, price: 14500, stock: 37, min: 8, exp: '2028-09-19', batch: 'BPI-8220' },
+  { ar: 'أسيكلوفير 400 ملغ', en: 'Acyclovir 400mg', ing: 'أسيكلوفير', co: 'ابن النفيس', cat: 'مضادات حيوية', form: 'أقراص (25)', cost: 19500, price: 25500, stock: 12, min: 4, exp: '2028-04-28', batch: 'IBN-9211' },
+
+  // 3. أمراض هضمية
+  { ar: 'أوميبرازول 20 ملغ', en: 'Omeprazole 20mg', ing: 'أوميبرازول', co: 'يونيفارما', cat: 'أمراض هضمية', form: 'كبسولات (28)', cost: 13500, price: 18000, stock: 68, min: 15, exp: '2028-06-14', batch: 'UNI-2601' },
+  { ar: 'إيزوميبرازول 40 ملغ', en: 'Esomeprazole 40mg', ing: 'إيزوميبرازول', co: 'ابن حيان', cat: 'أمراض هضمية', form: 'أقراص (14)', cost: 18000, price: 24000, stock: 45, min: 10, exp: '2028-08-01', batch: 'IBH-3201' },
+  { ar: 'بانتوبرازول 40 ملغ', en: 'Pantoprazole 40mg', ing: 'بانتوبرازول', co: 'آسيا', cat: 'أمراض هضمية', form: 'أقراص (14)', cost: 16500, price: 22000, stock: 39, min: 10, exp: '2028-07-09', batch: 'ASI-4601' },
+  { ar: 'لانسوبرازول 30 ملغ', en: 'Lansoprazole 30mg', ing: 'لانسوبرازول', co: 'ألفا', cat: 'أمراض هضمية', form: 'كبسولات (14)', cost: 15000, price: 19500, stock: 26, min: 8, exp: '2028-03-22', batch: 'ALP-5301' },
+  { ar: 'فاموتيدين 40 ملغ', en: 'Famotidine 40mg', ing: 'فاموتيدين', co: 'تاميكو', cat: 'أمراض هضمية', form: 'أقراص (20)', cost: 9200, price: 12000, stock: 50, min: 10, exp: '2028-05-30', batch: 'TAM-1301' },
+  { ar: 'مالوكس شراب مضاد حموضة', en: 'Maalox Suspension', ing: 'هيدروكسيد الألمنيوم والمغنيزيوم', co: 'بحري', cat: 'أمراض هضمية', form: 'شراب (200مل)', cost: 14000, price: 18500, stock: 22, min: 6, exp: '2027-11-12', batch: 'BAH-3501' },
+  { ar: 'موتيليوم 10 ملغ', en: 'Domperidone 10mg', ing: 'دومبيريدون', co: 'يونيفارما', cat: 'أمراض هضمية', form: 'أقراص (30)', cost: 11000, price: 14500, stock: 42, min: 10, exp: '2028-09-05', batch: 'UNI-2608' },
+  { ar: 'بلاسيل 10 ملغ', en: 'Metoclopramide 10mg', ing: 'ميتوكلوبراميد', co: 'تاميكو', cat: 'أمراض هضمية', form: 'أقراص (20)', cost: 7500, price: 10000, stock: 38, min: 8, exp: '2028-04-14', batch: 'TAM-1308' },
+  { ar: 'أوندانسيترون 8 ملغ', en: 'Ondansetron 8mg', ing: 'أوندانسيترون', co: 'دياموند', cat: 'أمراض هضمية', form: 'أقراص (10)', cost: 19000, price: 25000, stock: 16, min: 5, exp: '2028-06-27', batch: 'DIA-6301' },
+  { ar: 'بوسكوبان 10 ملغ', en: 'Buscopan 10mg', ing: 'هيوسين بوتيل بروميد', co: 'ابن حيان', cat: 'أمراض هضمية', form: 'أقراص (20)', cost: 10500, price: 14000, stock: 54, min: 12, exp: '2028-10-01', batch: 'IBH-3210' },
+  { ar: 'ميبيفرين 135 ملغ', en: 'Mebeverine 135mg', ing: 'ميبيفرين', co: 'بي بي آي', cat: 'أمراض هضمية', form: 'أقراص (30)', cost: 14500, price: 19000, stock: 33, min: 8, exp: '2028-07-18', batch: 'BPI-8301' },
+  { ar: 'إيموديوم 2 ملغ', en: 'Loperamide 2mg', ing: 'لوبيراميد', co: 'أوبري', cat: 'أمراض هضمية', form: 'كبسولات (20)', cost: 9000, price: 12000, stock: 41, min: 10, exp: '2028-03-08', batch: 'OUB-2401' },
+  { ar: 'لاكتولوز شراب', en: 'Lactulose Syrup', ing: 'لاكتولوز', co: 'شفاء', cat: 'أمراض هضمية', form: 'شراب (200مل)', cost: 15500, price: 20500, stock: 24, min: 6, exp: '2027-02-20', batch: 'SHI-1601' },
+  { ar: 'فحم فعال أقراص', en: 'Activated Charcoal', ing: 'فحم نباتي فعال', co: 'دلتا', cat: 'أمراض هضمية', form: 'أقراص (30)', cost: 9500, price: 12500, stock: 35, min: 8, exp: '2029-01-01', batch: 'DEL-1701' },
+  { ar: 'أكياس إماهة فموية', en: 'ORS Sachets', ing: 'أملاح إماهة فموية', co: 'تاميكو', cat: 'أطفال', form: 'أكياس (10)', cost: 7000, price: 9500, stock: 75, min: 15, exp: '2028-11-11', batch: 'TAM-1315' },
+  { ar: 'بروبيوتيك كبسولات', en: 'Probiotic Balance', ing: 'خمائر حيوية نافعة', co: 'غلوبال فارما', cat: 'أمراض هضمية', form: 'كبسولات (15)', cost: 24000, price: 31500, stock: 18, min: 5, exp: '2027-09-25', batch: 'GLB-1801' },
+  { ar: 'سيميثيكون نقط للرضع', en: 'Simethicone Drops', ing: 'سيميثيكون', co: 'يونيفارما', cat: 'أطفال', form: 'قطرة (30مل)', cost: 10500, price: 14000, stock: 27, min: 6, exp: '2028-02-19', batch: 'UNI-2620' },
+  { ar: 'أورسودوكسي كوليك 250', en: 'Ursodeoxycholic 250mg', ing: 'حمض أورسودوكسي كوليك', co: 'ميديكو', cat: 'أمراض هضمية', form: 'كبسولات (20)', cost: 29000, price: 38000, stock: 9, min: 4, exp: '2028-05-25', batch: 'MED-1015' },
+
+  // 4. قلب وضغط وكوليسترول
+  { ar: 'أملوديبين 5 ملغ', en: 'Amlodipine 5mg', ing: 'أملوديبين', co: 'يونيفارما', cat: 'قلب وضغط', form: 'أقراص (30)', cost: 10500, price: 14000, stock: 52, min: 12, exp: '2028-08-10', batch: 'UNI-2701' },
+  { ar: 'أملوديبين 10 ملغ', en: 'Amlodipine 10mg', ing: 'أملوديبين', co: 'يونيفارما', cat: 'قلب وضغط', form: 'أقراص (30)', cost: 12500, price: 16500, stock: 44, min: 10, exp: '2028-08-12', batch: 'UNI-2702' },
+  { ar: 'فالسارتان 160 ملغ', en: 'Valsartan 160mg', ing: 'فالسارتان', co: 'ابن حيان', cat: 'قلب وضغط', form: 'أقراص (28)', cost: 19500, price: 25500, stock: 31, min: 8, exp: '2028-06-30', batch: 'IBH-3301' },
+  { ar: 'لوسارتان 50 ملغ', en: 'Losartan 50mg', ing: 'لوسارتان بوتاسيوم', co: 'آسيا', cat: 'قلب وضغط', form: 'أقراص (30)', cost: 13500, price: 18000, stock: 39, min: 10, exp: '2028-04-20', batch: 'ASI-4701' },
+  { ar: 'إنالابريل 10 ملغ', en: 'Enalapril 10mg', ing: 'إنالابريل', co: 'تاميكو', cat: 'قلب وضغط', form: 'أقراص (30)', cost: 10000, price: 13500, stock: 47, min: 10, exp: '2028-07-22', batch: 'TAM-1401' },
+  { ar: 'راميبريل 5 ملغ', en: 'Ramipril 5mg', ing: 'راميبريل', co: 'ألفا', cat: 'قلب وضغط', form: 'أقراص (28)', cost: 14000, price: 18500, stock: 29, min: 8, exp: '2028-09-14', batch: 'ALP-5401' },
+  { ar: 'بيسوبرولول 5 ملغ', en: 'Bisoprolol 5mg', ing: 'بيسوبرولول', co: 'بي بي آي', cat: 'قلب وضغط', form: 'أقراص (30)', cost: 12000, price: 16000, stock: 55, min: 12, exp: '2028-05-16', batch: 'BPI-8401' },
+  { ar: 'بيسوبرولول 2.5 ملغ', en: 'Bisoprolol 2.5mg', ing: 'بيسوبرولول', co: 'بي بي آي', cat: 'قلب وضغط', form: 'أقراص (30)', cost: 11000, price: 14500, stock: 36, min: 10, exp: '2028-05-16', batch: 'BPI-8402' },
+  { ar: 'أتينولول 50 ملغ', en: 'Atenolol 50mg', ing: 'أتينولول', co: 'تاميكو', cat: 'قلب وضغط', form: 'أقراص (30)', cost: 9000, price: 12000, stock: 48, min: 10, exp: '2028-03-11', batch: 'TAM-1409' },
+  { ar: 'ميتوبرولول 50 ملغ', en: 'Metoprolol 50mg', ing: 'ميتوبرولول', co: 'ابن النفيس', cat: 'قلب وضغط', form: 'أقراص (30)', cost: 13000, price: 17000, stock: 23, min: 6, exp: '2028-02-27', batch: 'IBN-9301' },
+  { ar: 'أتورفاستاتين 20 ملغ', en: 'Atorvastatin 20mg', ing: 'أتورفاستاتين', co: 'يونيفارما', cat: 'قلب وضغط', form: 'أقراص (30)', cost: 16000, price: 21000, stock: 43, min: 10, exp: '2028-10-08', batch: 'UNI-2710' },
+  { ar: 'روسوفاستاتين 10 ملغ', en: 'Rosuvastatin 10mg', ing: 'روسوفاستاتين', co: 'ابن حيان', cat: 'قلب وضغط', form: 'أقراص (28)', cost: 19000, price: 25000, stock: 34, min: 8, exp: '2028-11-02', batch: 'IBH-3310' },
+  { ar: 'كلوبيدوغريل 75 ملغ', en: 'Clopidogrel 75mg', ing: 'كلوبيدوغريل', co: 'دياموند', cat: 'قلب وضغط', form: 'أقراص (28)', cost: 22500, price: 29500, stock: 25, min: 8, exp: '2028-04-09', batch: 'DIA-6401' },
+  { ar: 'فوروسيميد 40 ملغ', en: 'Furosemide 40mg', ing: 'فوروسيميد', co: 'الرازي', cat: 'قلب وضغط', form: 'أقراص (20)', cost: 8000, price: 10500, stock: 57, min: 12, exp: '2028-06-03', batch: 'RAZ-7301' },
+  { ar: 'أملوفالس 5/160', en: 'Amlovals 5/160', ing: 'أملوديبين + فالسارتان', co: 'ألترا ميديكا', cat: 'قلب وضغط', form: 'أقراص (28)', cost: 26000, price: 34000, stock: 21, min: 6, exp: '2028-08-22', batch: 'ULT-1510' },
+  { ar: 'سبيرونولاكتون 25 ملغ', en: 'Spironolactone 25mg', ing: 'سبيرونولاكتون', co: 'ميديكو', cat: 'قلب وضغط', form: 'أقراص (20)', cost: 10500, price: 14000, stock: 19, min: 6, exp: '2027-12-20', batch: 'MED-1022' },
+  { ar: 'كانديسارتان 8 ملغ', en: 'Candesartan 8mg', ing: 'كانديسارتان', co: 'أوبري', cat: 'قلب وضغط', form: 'أقراص (28)', cost: 17500, price: 23000, stock: 27, min: 8, exp: '2028-07-14', batch: 'OUB-2501' },
+  { ar: 'أبيكسابان 5 ملغ', en: 'Apixaban 5mg', ing: 'أبيكسابان', co: 'ابن حيان', cat: 'قلب وضغط', form: 'أقراص (20)', cost: 48000, price: 62000, stock: 4, min: 5, exp: '2028-03-30', batch: 'IBH-3320' },
+
+  // 5. سكري وغدد
+  { ar: 'ميتفورمين 850 ملغ', en: 'Metformin 850mg', ing: 'ميتفورمين', co: 'يونيفارما', cat: 'سكري وغدد', form: 'أقراص (30)', cost: 9500, price: 12500, stock: 74, min: 15, exp: '2028-09-20', batch: 'UNI-2801' },
+  { ar: 'ميتفورمين 1000 ملغ', en: 'Metformin 1000mg', ing: 'ميتفورمين', co: 'يونيفارما', cat: 'سكري وغدد', form: 'أقراص (30)', cost: 10500, price: 14000, stock: 66, min: 15, exp: '2028-10-01', batch: 'UNI-2802' },
+  { ar: 'غليميبيريد 2 ملغ', en: 'Glimepiride 2mg', ing: 'غليميبيريد', co: 'آسيا', cat: 'سكري وغدد', form: 'أقراص (30)', cost: 11000, price: 14500, stock: 45, min: 10, exp: '2028-05-11', batch: 'ASI-4801' },
+  { ar: 'غليميبيريد 4 ملغ', en: 'Glimepiride 4mg', ing: 'غليميبيريد', co: 'آسيا', cat: 'سكري وغدد', form: 'أقراص (30)', cost: 13000, price: 17000, stock: 33, min: 8, exp: '2028-05-14', batch: 'ASI-4802' },
+  { ar: 'غليكلازيد 60 ملغ مديد', en: 'Gliclazide MR 60mg', ing: 'غليكلازيد', co: 'ابن حيان', cat: 'سكري وغدد', form: 'أقراص (30)', cost: 17500, price: 23000, stock: 28, min: 8, exp: '2028-07-08', batch: 'IBH-3401' },
+  { ar: 'سيتاغليبتين 100 ملغ', en: 'Sitagliptin 100mg', ing: 'سيتاغليبتين', co: 'بي بي آي', cat: 'سكري وغدد', form: 'أقراص (28)', cost: 34000, price: 44000, stock: 18, min: 6, exp: '2028-04-25', batch: 'BPI-8501' },
+  { ar: 'إمباغليفلوزين 10 ملغ', en: 'Empagliflozin 10mg', ing: 'إمباغليفلوزين', co: 'دياموند', cat: 'سكري وغدد', form: 'أقراص (30)', cost: 45000, price: 58000, stock: 11, min: 5, exp: '2028-06-15', batch: 'DIA-6501' },
+  { ar: 'ليفوثيروكسين 50 مكغ', en: 'Levothyroxine 50mcg', ing: 'ليفوثيروكسين', co: 'تاميكو', cat: 'سكري وغدد', form: 'أقراص (50)', cost: 12000, price: 16000, stock: 39, min: 10, exp: '2028-01-19', batch: 'TAM-1501' },
+  { ar: 'ليفوثيروكسين 100 مكغ', en: 'Levothyroxine 100mcg', ing: 'ليفوثيروكسين', co: 'تاميكو', cat: 'سكري وغدد', form: 'أقراص (50)', cost: 13500, price: 18000, stock: 35, min: 10, exp: '2028-01-22', batch: 'TAM-1502' },
+  { ar: 'شرائط قياس سكر الدم (50)', en: 'Glucose Test Strips 50', ing: 'شرائط فحص', co: 'غلوبال فارما', cat: 'مستلزمات طبية', form: 'علبة (50)', cost: 58000, price: 75000, stock: 14, min: 5, exp: '2027-07-30', batch: 'GLB-1810' },
+
+  // 6. حساسية وجهاز تنفسي
+  { ar: 'سيتريزين 10 ملغ', en: 'Cetirizine 10mg', ing: 'سيتريزين', co: 'يونيفارما', cat: 'حساسية وتنفس', form: 'أقراص (20)', cost: 8000, price: 10500, stock: 72, min: 15, exp: '2028-11-05', batch: 'UNI-2901' },
+  { ar: 'لوراتادين 10 ملغ', en: 'Loratadine 10mg', ing: 'لوراتادين', co: 'تاميكو', cat: 'حساسية وتنفس', form: 'أقراص (20)', cost: 8200, price: 11000, stock: 58, min: 12, exp: '2028-09-18', batch: 'TAM-1601' },
+  { ar: 'ديسلوراتادين 5 ملغ', en: 'Desloratadine 5mg', ing: 'ديسلوراتادين', co: 'ابن حيان', cat: 'حساسية وتنفس', form: 'أقراص (20)', cost: 12000, price: 16000, stock: 40, min: 10, exp: '2028-08-29', batch: 'IBH-3501' },
+  { ar: 'فيكسوفينادين 180 ملغ', en: 'Fexofenadine 180mg', ing: 'فيكسوفينادين', co: 'ألفا', cat: 'حساسية وتنفس', form: 'أقراص (10)', cost: 14500, price: 19000, stock: 26, min: 8, exp: '2028-04-12', batch: 'ALP-5501' },
+  { ar: 'مونتيلوكاست 10 ملغ', en: 'Montelukast 10mg', ing: 'مونتيلوكاست', co: 'بي بي آي', cat: 'حساسية وتنفس', form: 'أقراص (14)', cost: 15500, price: 20500, stock: 31, min: 8, exp: '2028-06-24', batch: 'BPI-8601' },
+  { ar: 'مونتيلوكاست مضغ 5 ملغ', en: 'Montelukast 5mg Chew', ing: 'مونتيلوكاست', co: 'بي بي آي', cat: 'أطفال', form: 'أقراص مضغ (14)', cost: 14000, price: 18500, stock: 22, min: 6, exp: '2028-06-25', batch: 'BPI-8602' },
+  { ar: 'سالبيوتامول بخاخ ربو', en: 'Salbutamol Inhaler', ing: 'سالبيوتامول 100 مكغ', co: 'الرازي', cat: 'حساسية وتنفس', form: 'بخاخ (200 بخة)', cost: 28000, price: 36500, stock: 16, min: 5, exp: '2027-10-15', batch: 'RAZ-7401' },
+  { ar: 'أمبروكسول شراب مذيب بلغم', en: 'Ambroxol Syrup', ing: 'أمبروكسول هيدروكلوريد', co: 'شفاء', cat: 'حساسية وتنفس', form: 'شراب (100مل)', cost: 10000, price: 13500, stock: 34, min: 8, exp: '2028-03-04', batch: 'SHI-1610' },
+  { ar: 'بروميكسين أقراص', en: 'Bromhexine 8mg', ing: 'بروميكسين', co: 'تاميكو', cat: 'حساسية وتنفس', form: 'أقراص (20)', cost: 7500, price: 10000, stock: 45, min: 10, exp: '2028-07-17', batch: 'TAM-1610' },
+  { ar: 'أسيتيل سيستئين فوار 600', en: 'NAC 600mg Efferv', ing: 'أسيتيل سيستئين', co: 'يونيفارما', cat: 'حساسية وتنفس', form: 'فوار (10)', cost: 17500, price: 23000, stock: 21, min: 6, exp: '2028-05-09', batch: 'UNI-2910' },
+  { ar: 'سيروب أوراق اللبلاب', en: 'Ivy Leaf Cough Syrup', ing: 'خلاصة أوراق اللبلاب', co: 'ألترا ميديكا', cat: 'حساسية وتنفس', form: 'شراب (100مل)', cost: 15000, price: 20000, stock: 29, min: 8, exp: '2028-01-28', batch: 'ULT-1520' },
+  { ar: 'فلو تاب للرشح والانفلونزا', en: 'Flu-Tab', ing: 'باراسيتامول + سودوإيفيدرين + كلورفينيرامين', co: 'يونيفارما', cat: 'حساسية وتنفس', form: 'أقراص (20)', cost: 10500, price: 14000, stock: 63, min: 15, exp: '2028-08-30', batch: 'UNI-2915' },
+  { ar: 'أوتريفين بخاخ أنفي كبار', en: 'Otrivin Nasal Spray', ing: 'زيلوميتازولين 0.1%', co: 'ابن النفيس', cat: 'حساسية وتنفس', form: 'بخاخ (15مل)', cost: 12000, price: 16000, stock: 37, min: 10, exp: '2028-04-06', batch: 'IBN-9401' },
+  { ar: 'سيروم ملحي للأنف', en: 'Normal Saline Nasal', ing: 'كلوريد الصوديوم 0.9%', co: 'بحري', cat: 'أطفال', form: 'بخاخ (30مل)', cost: 9500, price: 12500, stock: 42, min: 10, exp: '2028-12-10', batch: 'BAH-3601' },
+  { ar: 'موميتازون بخاخ أنفي', en: 'Mometasone Nasal', ing: 'موميتازون فيروات', co: 'آسيا', cat: 'حساسية وتنفس', form: 'بخاخ (120 بخة)', cost: 24000, price: 31500, stock: 15, min: 5, exp: '2027-02-05', batch: 'ASI-4901' },
+  { ar: 'ستريبسيلز مص للحلق', en: 'Throat Lozenges', ing: 'أميل ميتاكريسول', co: 'سيتي فارما', cat: 'حساسية وتنفس', form: 'أقراص مص (16)', cost: 12500, price: 16500, stock: 48, min: 10, exp: '2028-07-07', batch: 'CIT-1901' },
+
+  // 7. فيتامينات ومكملات غذائية
+  { ar: 'فيتامين D3 5000 وحدة', en: 'Vitamin D3 5000 IU', ing: 'كوليكالسيفيرول', co: 'ألترا ميديكا', cat: 'فيتامينات ومكملات', form: 'كبسولات (30)', cost: 18500, price: 24500, stock: 51, min: 10, exp: '2028-09-12', batch: 'ULT-1530' },
+  { ar: 'فيتامين D3 50000 وحدة', en: 'Vitamin D3 50000 IU', ing: 'كوليكالسيفيرول', co: 'دياموند', cat: 'فيتامينات ومكملات', form: 'كبسولات (8)', cost: 21000, price: 27500, stock: 34, min: 8, exp: '2028-07-28', batch: 'DIA-6601' },
+  { ar: 'فيتامين C فوار 1000', en: 'Vitamin C 1000mg', ing: 'حمض الأسكوربيك', co: 'يونيفارما', cat: 'فيتامينات ومكملات', form: 'فوار (10)', cost: 13000, price: 17000, stock: 60, min: 12, exp: '2028-10-20', batch: 'UNI-3001' },
+  { ar: 'زنك + فيتامين سي', en: 'Zinc + Vitamin C', ing: 'زنك + حمض الأسكوربيك', co: 'ألفا', cat: 'فيتامينات ومكملات', form: 'أقراص (30)', cost: 15500, price: 20500, stock: 38, min: 8, exp: '2028-08-14', batch: 'ALP-5601' },
+  { ar: 'أوميغا 3 بلس 1000', en: 'Omega 3 Plus 1000', ing: 'زيت السمك EPA/DHA', co: 'غلوبال فارما', cat: 'فيتامينات ومكملات', form: 'كبسولات (30)', cost: 29000, price: 38000, stock: 24, min: 6, exp: '2028-05-19', batch: 'GLB-1820' },
+  { ar: 'مغنيسيوم بلس B6', en: 'Magnesium + B6', ing: 'مغنيسيوم + بيريدوكسين', co: 'ابن حيان', cat: 'فيتامينات ومكملات', form: 'أقراص (30)', cost: 17000, price: 22500, stock: 32, min: 8, exp: '2028-06-08', batch: 'IBH-3601' },
+  { ar: 'حديد + حمض الفوليك', en: 'Ferrous + Folic Acid', ing: 'حديد + فوليك أسيد', co: 'تاميكو', cat: 'فيتامينات ومكملات', form: 'كبسولات (30)', cost: 12000, price: 16000, stock: 47, min: 10, exp: '2028-11-18', batch: 'TAM-1701' },
+  { ar: 'نيوروبيون B1-B6-B12', en: 'Neurobion B Complex', ing: 'فيتامينات ب المركبة', co: 'بي بي آي', cat: 'فيتامينات ومكملات', form: 'أقراص (20)', cost: 16500, price: 21500, stock: 42, min: 10, exp: '2028-04-30', batch: 'BPI-8701' },
+  { ar: 'نيوروبيون أمبول عضلي', en: 'Neurobion Amp', ing: 'فيتامين B1+B6+B12', co: 'بي بي آي', cat: 'فيتامينات ومكملات', form: 'أمبول (3)', cost: 19500, price: 25500, stock: 25, min: 6, exp: '2027-08-15', batch: 'BPI-8704' },
+  { ar: 'كالسيوم + د3 مضغ', en: 'Calcium + D3', ing: 'كربونات الكالسيوم + D3', co: 'دلتا', cat: 'فيتامينات ومكملات', form: 'أقراص (30)', cost: 14000, price: 18500, stock: 29, min: 8, exp: '2028-09-01', batch: 'DEL-1710' },
+  { ar: 'مالتي فيتامين شامل', en: 'Multivitamin Daily', ing: 'فيتامينات ومعادن متعددة', co: 'باراك', cat: 'فيتامينات ومكملات', form: 'أقراص (30)', cost: 22000, price: 29000, stock: 27, min: 8, exp: '2028-07-04', batch: 'BAR-2001' },
+  { ar: 'فوليك أسيد 5 ملغ', en: 'Folic Acid 5mg', ing: 'حمض الفوليك', co: 'أوبري', cat: 'نسائية وحمل', form: 'أقراص (30)', cost: 7200, price: 9500, stock: 59, min: 12, exp: '2028-12-25', batch: 'OUB-2601' },
+  { ar: 'فيتامين B12 تحت اللسان', en: 'Methylcobalamin 1000', ing: 'ميثيل كوبالامين', co: 'ألترا ميديكا', cat: 'فيتامينات ومكملات', form: 'أقراص (30)', cost: 18000, price: 23500, stock: 22, min: 6, exp: '2028-08-08', batch: 'ULT-1540' },
+  { ar: 'بيوتين 5000 للشعر', en: 'Biotin 5000mcg', ing: 'بيوتين', co: 'سيتي فارما', cat: 'فيتامينات ومكملات', form: 'كبسولات (30)', cost: 21000, price: 27500, stock: 16, min: 5, exp: '2028-05-12', batch: 'CIT-1910' },
+
+  // 8. جلدية وموضعية
+  { ar: 'بيبانثين كريم مرطب', en: 'Panthenol Cream 5%', ing: 'ديكسبانثينول', co: 'ابن النفيس', cat: 'جلدية وموضعية', form: 'كريم (30غ)', cost: 12500, price: 16500, stock: 44, min: 10, exp: '2028-06-11', batch: 'IBN-9501' },
+  { ar: 'ميبو مرهم حروق', en: 'Mebo Burn Ointment', ing: 'بيتا سيتوستيرول', co: 'شفاء', cat: 'جلدية وموضعية', form: 'مرهم (30غ)', cost: 23000, price: 30000, stock: 19, min: 6, exp: '2028-02-14', batch: 'SHI-1620' },
+  { ar: 'فيوسيدين كريم مضاد حيوي', en: 'Fusidic Acid Cream', ing: 'حمض الفيوسيديك 2%', co: 'ابن حيان', cat: 'جلدية وموضعية', form: 'كريم (20غ)', cost: 15000, price: 19500, stock: 31, min: 8, exp: '2028-04-22', batch: 'IBH-3701' },
+  { ar: 'كلوتريمازول كريم فطري', en: 'Clotrimazole Cream', ing: 'كلوتريمازول 1%', co: 'تاميكو', cat: 'جلدية وموضعية', form: 'كريم (20غ)', cost: 9500, price: 12500, stock: 38, min: 8, exp: '2028-09-09', batch: 'TAM-1801' },
+  { ar: 'تيربينافين كريم', en: 'Terbinafine Cream', ing: 'تيربينافين 1%', co: 'آسيا', cat: 'جلدية وموضعية', form: 'كريم (20غ)', cost: 13000, price: 17000, stock: 24, min: 6, exp: '2028-07-02', batch: 'ASI-4950' },
+  { ar: 'هيدروكورتيزون كريم 1%', en: 'Hydrocortisone 1%', ing: 'هيدروكورتيزون', co: 'يونيفارما', cat: 'جلدية وموضعية', form: 'كريم (20غ)', cost: 9000, price: 12000, stock: 35, min: 8, exp: '2028-05-05', batch: 'UNI-3101' },
+  { ar: 'بيتاميثازون مرهم', en: 'Betamethasone Oint', ing: 'بيتاميثازون فاليرات', co: 'ألفا', cat: 'جلدية وموضعية', form: 'مرهم (20غ)', cost: 10500, price: 14000, stock: 27, min: 6, exp: '2028-03-19', batch: 'ALP-5701' },
+  { ar: 'كلامين لوشن للحكة', en: 'Calamine Lotion', ing: 'كلامين + أكسيد الزنك', co: 'دلتا', cat: 'جلدية وموضعية', form: 'محلول (100مل)', cost: 11000, price: 14500, stock: 23, min: 6, exp: '2027-11-28', batch: 'DEL-1720' },
+  { ar: 'بوفيدون أيودين معقم', en: 'Povidone Iodine 10%', ing: 'بوفيدون يودي', co: 'أوغاريت', cat: 'مستلزمات طبية', form: 'محلول (120مل)', cost: 10000, price: 13500, stock: 46, min: 10, exp: '2028-12-01', batch: 'UGA-2101' },
+  { ar: 'أوكسيد الزنك مرهم أطفال', en: 'Zinc Oxide Baby Cream', ing: 'أكسيد الزنك', co: 'بحري', cat: 'أطفال', form: 'كريم (50غ)', cost: 13500, price: 18000, stock: 30, min: 8, exp: '2028-08-25', batch: 'BAH-3701' },
+  { ar: 'كيتوكونازول شامبو قشرة', en: 'Ketoconazole Shampoo', ing: 'كيتوكونازول 2%', co: 'بي بي آي', cat: 'جلدية وموضعية', form: 'شامبو (100مل)', cost: 19000, price: 25000, stock: 18, min: 5, exp: '2028-01-12', batch: 'BPI-8801' },
+  { ar: 'موبيروسين مرهم', en: 'Mupirocin Ointment', ing: 'موبيروسين 2%', co: 'ميديكو', cat: 'جلدية وموضعية', form: 'مرهم (15غ)', cost: 16500, price: 21500, stock: 5, min: 6, exp: '2026-11-10', batch: 'MED-1030' },
+  { ar: 'بيرميثرين لوشن', en: 'Permethrin Lotion 5%', ing: 'بيرميثرين', co: 'الرازي', cat: 'جلدية وموضعية', form: 'لوشن (60مل)', cost: 14000, price: 18500, stock: 14, min: 4, exp: '2028-02-20', batch: 'RAZ-7501' },
+
+  // 9. عينية وأذنية
+  { ar: 'دموع اصطناعية قطرة', en: 'Artificial Tears Drops', ing: 'كربوكسي ميثيل سليلوز', co: 'حلب فارما', cat: 'عينية وأذنية', form: 'قطرة (15مل)', cost: 12000, price: 16000, stock: 39, min: 10, exp: '2028-07-15', batch: 'ALP-9901' },
+  { ar: 'توبراميسين قطرة عين', en: 'Tobramycin Eye Drops', ing: 'توبراميسين 0.3%', co: 'ابن النفيس', cat: 'عينية وأذنية', form: 'قطرة (5مل)', cost: 11500, price: 15000, stock: 26, min: 8, exp: '2027-02-02', batch: 'IBN-9601' },
+  { ar: 'توبرا + ديكساميثازون قطرة', en: 'Tobradex Eye Drops', ing: 'توبراميسين + ديكساميثازون', co: 'يونيفارما', cat: 'عينية وأذنية', form: 'قطرة (5مل)', cost: 14500, price: 19000, stock: 22, min: 6, exp: '2028-03-14', batch: 'UNI-3201' },
+  { ar: 'سيبروفلوكساسين قطرة أذن', en: 'Cipro Ear Drops', ing: 'سيبروفلوكساسين', co: 'أوبري', cat: 'عينية وأذنية', form: 'قطرة (10مل)', cost: 10500, price: 14000, stock: 19, min: 6, exp: '2028-05-01', batch: 'OUB-2701' },
+  { ar: 'أوكسي تتراسيكلين مرهم عين', en: 'Terramycin Eye Oint', ing: 'أوكسي تتراسيكلين', co: 'تاميكو', cat: 'عينية وأذنية', form: 'مرهم (5غ)', cost: 8500, price: 11500, stock: 33, min: 8, exp: '2028-09-21', batch: 'TAM-1901' },
+  { ar: 'غسول أذن لإزالة الشمع', en: 'Ear Wax Drops', ing: 'كرباميد بيروكسايد', co: 'أوغاريت', cat: 'عينية وأذنية', form: 'قطرة (15مل)', cost: 11000, price: 14500, stock: 17, min: 5, exp: '2028-06-30', batch: 'UGA-2110' },
+
+  // 10. أعصاب ونفسية ومسكنات شقيقة
+  { ar: 'بريغابالين 75 ملغ', en: 'Pregabalin 75mg', ing: 'بريغابالين', co: 'ابن حيان', cat: 'أعصاب ونفسية', form: 'كبسولات (20)', cost: 18500, price: 24500, stock: 24, min: 6, exp: '2028-08-18', batch: 'IBH-3801' },
+  { ar: 'غابابنتين 300 ملغ', en: 'Gabapentin 300mg', ing: 'غابابنتين', co: 'آسيا', cat: 'أعصاب ونفسية', form: 'كبسولات (20)', cost: 17000, price: 22500, stock: 20, min: 6, exp: '2028-07-11', batch: 'ASI-4980' },
+  { ar: 'إسيتالوبرام 10 ملغ', en: 'Escitalopram 10mg', ing: 'إسيتالوبرام', co: 'دياموند', cat: 'أعصاب ونفسية', form: 'أقراص (28)', cost: 22000, price: 29000, stock: 16, min: 5, exp: '2028-04-04', batch: 'DIA-6701' },
+  { ar: 'سيرترالين 50 ملغ', en: 'Sertraline 50mg', ing: 'سيرترالين', co: 'بي بي آي', cat: 'أعصاب ونفسية', form: 'أقراص (30)', cost: 19500, price: 25500, stock: 19, min: 5, exp: '2028-06-12', batch: 'BPI-8901' },
+  { ar: 'بيتاهيستين 16 ملغ للدوار', en: 'Betahistine 16mg', ing: 'بيتاهيستين', co: 'يونيفارما', cat: 'أعصاب ونفسية', form: 'أقراص (30)', cost: 13500, price: 18000, stock: 31, min: 8, exp: '2028-10-03', batch: 'UNI-3301' },
+  { ar: 'سيناريزين 25 ملغ', en: 'Cinnarizine 25mg', ing: 'سيناريزين', co: 'تاميكو', cat: 'أعصاب ونفسية', form: 'أقراص (25)', cost: 8500, price: 11500, stock: 36, min: 8, exp: '2028-05-29', batch: 'TAM-1950' },
+  { ar: 'ميلا تونين 3 ملغ للنوم', en: 'Melatonin 3mg', ing: 'ميلاتونين', co: 'باراك', cat: 'فيتامينات ومكملات', form: 'أقراص (30)', cost: 18000, price: 24000, stock: 22, min: 6, exp: '2028-09-27', batch: 'BAR-2010' },
+
+  // 11. مسالك بولية ونسائية
+  { ar: 'تامسولوسين 0.4 ملغ', en: 'Tamsulosin 0.4mg', ing: 'تامسولوسين', co: 'ابن حيان', cat: 'مسالك بولية', form: 'كبسولات (30)', cost: 21000, price: 27500, stock: 23, min: 6, exp: '2028-07-05', batch: 'IBH-3901' },
+  { ar: 'ألفوزوسين 10 ملغ', en: 'Alfuzosin 10mg', ing: 'ألفوزوسين', co: 'ألترا ميديكا', cat: 'مسالك بولية', form: 'أقراص (30)', cost: 24000, price: 31500, stock: 15, min: 5, exp: '2028-04-16', batch: 'ULT-1550' },
+  { ar: 'فوار يوروسولفين', en: 'Urosolvin Sachet', ing: 'بيبيرازين + كولشيسين', co: 'دلتا', cat: 'مسالك بولية', form: 'أكياس (12)', cost: 12000, price: 16000, stock: 38, min: 10, exp: '2028-08-21', batch: 'DEL-1730' },
+  { ar: 'سيلدينافيل 50 ملغ', en: 'Sildenafil 50mg', ing: 'سيلدينافيل', co: 'الرازي', cat: 'مسالك بولية', form: 'أقراص (4)', cost: 11500, price: 15000, stock: 45, min: 10, exp: '2028-11-01', batch: 'RAZ-7601' },
+  { ar: 'تادالافيل 20 ملغ', en: 'Tadalafil 20mg', ing: 'تادالافيل', co: 'ألفا', cat: 'مسالك بولية', form: 'أقراص (4)', cost: 14000, price: 18500, stock: 32, min: 8, exp: '2028-10-14', batch: 'ALP-5801' },
+  { ar: 'بروجسترون 200 ملغ', en: 'Progesterone 200mg', ing: 'بروجسترون طبيعي', co: 'ميديكو', cat: 'نسائية وحمل', form: 'كبسولات (15)', cost: 24500, price: 32000, stock: 18, min: 5, exp: '2028-03-27', batch: 'MED-1040' },
+  { ar: 'دوفاستون 10 ملغ', en: 'Dydrogesterone 10mg', ing: 'ديدروجسترون', co: 'ابن النفيس', cat: 'نسائية وحمل', form: 'أقراص (20)', cost: 31000, price: 40000, stock: 16, min: 5, exp: '2028-05-30', batch: 'IBN-9701' },
+  { ar: 'كريم مهبلي ميكونازول', en: 'Miconazole Vag Cream', ing: 'ميكونازول نترات', co: 'شفاء', cat: 'نسائية وحمل', form: 'كريم (40غ)', cost: 14000, price: 18500, stock: 21, min: 6, exp: '2028-06-02', batch: 'SHI-1630' },
+  { ar: 'اختبار حمل منزلي', en: 'Pregnancy Test Strip', ing: 'كاشف HCG', co: 'غلوبال فارما', cat: 'مستلزمات طبية', form: 'شريط (1)', cost: 6000, price: 9000, stock: 65, min: 15, exp: '2029-02-01', batch: 'GLB-1830' },
+
+  // 12. أطفال وحليب ومستلزمات طبية
+  { ar: 'سيروم ملحي وريدي 500 مل', en: 'IV Saline 0.9% 500ml', ing: 'كلوريد الصوديوم', co: 'أوغاريت', cat: 'مستلزمات طبية', form: 'كيس (500مل)', cost: 11000, price: 15000, stock: 40, min: 10, exp: '2028-09-01', batch: 'UGA-2120' },
+  { ar: 'سيروم رينغر لاكتات 500 مل', en: 'IV Ringer Lactate', ing: 'رينغر لاكتات', co: 'أوغاريت', cat: 'مستلزمات طبية', form: 'كيس (500مل)', cost: 12000, price: 16000, stock: 28, min: 8, exp: '2028-09-01', batch: 'UGA-2121' },
+  { ar: 'إبرة وريدية (سيرنغ 5 مل)', en: 'Syringe 5ml', ing: 'محقنة معقمة', co: 'أوغاريت', cat: 'مستلزمات طبية', form: 'حبة (1)', cost: 1200, price: 2000, stock: 180, min: 40, exp: '2030-01-01', batch: 'UGA-2130' },
+  { ar: 'كمامات طبية (علبة 50)', en: 'Surgical Masks 50', ing: 'كمامة ثلاثية الطبقات', co: 'سيتي فارما', cat: 'مستلزمات طبية', form: 'علبة (50)', cost: 18000, price: 25000, stock: 22, min: 5, exp: '2029-06-01', batch: 'CIT-1920' },
+  { ar: 'كحول طبي 70% (250مل)', en: 'Medical Alcohol 70%', ing: 'إيثانول 70%', co: 'أوغاريت', cat: 'مستلزمات طبية', form: 'عبوة (250مل)', cost: 12500, price: 16500, stock: 34, min: 10, exp: '2029-01-01', batch: 'UGA-2140' },
+  { ar: 'بلاستر لاصق طبي (علبة)', en: 'Adhesive Bandages 20', ing: 'ضمادات لاصقة', co: 'سيتي فارما', cat: 'مستلزمات طبية', form: 'علبة (20)', cost: 7500, price: 10500, stock: 50, min: 12, exp: '2029-03-01', batch: 'CIT-1925' },
+  { ar: 'شاش طبي معقم', en: 'Sterile Gauze Pack', ing: 'شاش قطني', co: 'سيتي فارما', cat: 'مستلزمات طبية', form: 'عبوة (10)', cost: 8000, price: 11000, stock: 43, min: 10, exp: '2029-05-01', batch: 'CIT-1928' },
+  { ar: 'ميزان حرارة رقمي', en: 'Digital Thermometer', ing: 'جهاز قياس حرارة', co: 'غلوبال فارما', cat: 'مستلزمات طبية', form: 'جهاز (1)', cost: 35000, price: 46000, stock: 12, min: 4, exp: '2031-01-01', batch: 'GLB-1840' },
+  { ar: 'فيتامين D3 نقط للرضع', en: 'Vit D3 Baby Drops', ing: 'كوليكالسيفيرول 400 وحدة', co: 'ألترا ميديكا', cat: 'أطفال', form: 'قطرة (30مل)', cost: 14500, price: 19000, stock: 26, min: 6, exp: '2028-04-08', batch: 'ULT-1560' },
+  { ar: 'بروفين شراب أطفال', en: 'Brufen Syrup 100mg', ing: 'إيبوبروفين 100ملغ/5مل', co: 'ابن حيان', cat: 'أطفال', form: 'شراب (100مل)', cost: 13500, price: 18000, stock: 33, min: 8, exp: '2028-06-18', batch: 'IBH-3950' },
+  { ar: 'ديكلوفيناك تحاميل أطفال 12.5', en: 'Diclofenac Supp 12.5', ing: 'ديكلوفيناك الصوديوم', co: 'يونيفارما', cat: 'أطفال', form: 'تحاميل (5)', cost: 9500, price: 12500, stock: 28, min: 8, exp: '2027-02-12', batch: 'UNI-3401' },
+  { ar: 'باراسيتامول تحاميل 250', en: 'Paracetamol Supp 250', ing: 'باراسيتامول', co: 'تاميكو', cat: 'أطفال', form: 'تحاميل (5)', cost: 8500, price: 11500, stock: 35, min: 8, exp: '2028-03-01', batch: 'TAM-1980' },
+  { ar: 'كلورفينيرامين شراب', en: 'Chlorpheniramine Syrup', ing: 'ماليات الكلورفينيرامين', co: 'شفاء', cat: 'أطفال', form: 'شراب (100مل)', cost: 8800, price: 11500, stock: 21, min: 6, exp: '2027-10-10', batch: 'SHI-1640' },
+  { ar: 'أموكسيسيلين شراب 250', en: 'Amoxicillin Susp 250', ing: 'أموكسيسيلين', co: 'آسيا', cat: 'أطفال', form: 'شراب (100مل)', cost: 13000, price: 17000, stock: 29, min: 8, exp: '2028-01-17', batch: 'ASI-4990' },
+  { ar: 'نيستاتين قطرة فموية', en: 'Nystatin Oral Drops', ing: 'نيستاتين', co: 'دلتا', cat: 'أطفال', form: 'قطرة (30مل)', cost: 12500, price: 16500, stock: 0, min: 6, exp: '2027-12-01', batch: 'DEL-1740' },
+
+  // إضافات إضافية شائعة لتجاوز 150 صنفاً سورياً
+  { ar: 'ألوبيرينول 300 ملغ للنقرس', en: 'Allopurinol 300mg', ing: 'ألوبيورينول', co: 'تاميكو', cat: 'مسكنات وخافضات حرارة', form: 'أقراص (30)', cost: 11000, price: 14500, stock: 28, min: 8, exp: '2028-08-19', batch: 'TAM-2010' },
+  { ar: 'كولشيسين 0.5 ملغ', en: 'Colchicine 0.5mg', ing: 'كولشيسين', co: 'ابن النفيس', cat: 'مسكنات وخافضات حرارة', form: 'أقراص (20)', cost: 12000, price: 16000, stock: 20, min: 6, exp: '2028-06-22', batch: 'IBN-9801' },
+  { ar: 'مرخي عضلات ميثوكاربامول', en: 'Methocarbamol 500', ing: 'ميثوكاربامول', co: 'يونيفارما', cat: 'مسكنات وخافضات حرارة', form: 'أقراص (20)', cost: 10500, price: 14000, stock: 34, min: 8, exp: '2028-09-09', batch: 'UNI-3501' },
+  { ar: 'تيزانيدين 4 ملغ مرخي', en: 'Tizanidine 4mg', ing: 'تيزانيدين', co: 'بي بي آي', cat: 'مسكنات وخافضات حرارة', form: 'أقراص (20)', cost: 12500, price: 16500, stock: 25, min: 6, exp: '2028-07-07', batch: 'BPI-8950' },
+  { ar: 'ديوسمين 500 للدوالي', en: 'Diosmin 500mg', ing: 'ديوسمين + هيسبيريدين', co: 'ابن حيان', cat: 'قلب وضغط', form: 'أقراص (30)', cost: 24500, price: 32000, stock: 22, min: 6, exp: '2028-10-18', batch: 'IBH-3980' },
+  { ar: 'وارفارين 5 ملغ', en: 'Warfarin 5mg', ing: 'وارفارين الصوديوم', co: 'الرازي', cat: 'قلب وضغط', form: 'أقراص (30)', cost: 9500, price: 12500, stock: 18, min: 6, exp: '2028-04-04', batch: 'RAZ-7701' },
+  { ar: 'ديجوكسين 0.25 ملغ', en: 'Digoxin 0.25mg', ing: 'ديجوكسين', co: 'تاميكو', cat: 'قلب وضغط', form: 'أقراص (30)', cost: 8500, price: 11500, stock: 21, min: 6, exp: '2028-05-10', batch: 'TAM-2020' },
+  { ar: 'هيدروكلوروثيازيد 25 ملغ', en: 'HCTZ 25mg', ing: 'هيدروكلوروثيازيد', co: 'أوبري', cat: 'قلب وضغط', form: 'أقراص (30)', cost: 7800, price: 10500, stock: 41, min: 10, exp: '2028-11-11', batch: 'OUB-2801' },
+  { ar: 'إنداباميد 1.5 مديد', en: 'Indapamide SR 1.5', ing: 'إنداباميد', co: 'ميديكو', cat: 'قلب وضغط', form: 'أقراص (30)', cost: 13500, price: 18000, stock: 26, min: 8, exp: '2028-08-27', batch: 'MED-1050' },
+  { ar: 'كارفيديلول 6.25 ملغ', en: 'Carvedilol 6.25mg', ing: 'كارفيديلول', co: 'آسيا', cat: 'قلب وضغط', form: 'أقراص (30)', cost: 11500, price: 15000, stock: 30, min: 8, exp: '2028-09-15', batch: 'ASI-4995' },
+  { ar: 'إيربيسارتان 150 ملغ', en: 'Irbesartan 150mg', ing: 'إيربيسارتان', co: 'دياموند', cat: 'قلب وضغط', form: 'أقراص (28)', cost: 18000, price: 23500, stock: 24, min: 6, exp: '2028-07-30', batch: 'DIA-6801' },
+  { ar: 'ديكساميثازون 0.5 أقراص', en: 'Dexamethasone 0.5mg', ing: 'ديكساميثازون', co: 'يونيفارما', cat: 'حساسية وتنفس', form: 'أقراص (20)', cost: 7000, price: 9500, stock: 52, min: 12, exp: '2028-10-05', batch: 'UNI-3510' },
+  { ar: 'بريدنيزولون 5 ملغ', en: 'Prednisolone 5mg', ing: 'بريدنيزولون', co: 'تاميكو', cat: 'حساسية وتنفس', form: 'أقراص (20)', cost: 8000, price: 10500, stock: 46, min: 10, exp: '2028-06-06', batch: 'TAM-2030' },
+  { ar: 'بريدنيزولون 20 ملغ', en: 'Prednisolone 20mg', ing: 'بريدنيزولون', co: 'تاميكو', cat: 'حساسية وتنفس', form: 'أقراص (20)', cost: 11500, price: 15000, stock: 29, min: 8, exp: '2028-06-06', batch: 'TAM-2031' },
+  { ar: 'سيفوتاكسيم 1 غ فيال', en: 'Cefotaxime 1g Vial', ing: 'سيفوتاكسيم', co: 'الرازي', cat: 'مضادات حيوية', form: 'فيال (1)', cost: 13000, price: 17000, stock: 25, min: 8, exp: '2028-04-20', batch: 'RAZ-7720' },
+  { ar: 'أوميبرازول 40 ملغ وريدي', en: 'Omeprazole 40mg IV', ing: 'أوميبرازول', co: 'ابن حيان', cat: 'أمراض هضمية', form: 'فيال (1)', cost: 15500, price: 20500, stock: 20, min: 6, exp: '2028-02-28', batch: 'IBH-3990' },
+  { ar: 'رانيتيدين 150 ملغ', en: 'Ranitidine 150mg', ing: 'رانيتيدين', co: 'ألفا', cat: 'أمراض هضمية', form: 'أقراص (20)', cost: 8500, price: 11500, stock: 3, min: 10, exp: '2026-10-15', batch: 'ALP-5880' },
+  { ar: 'رابيبرازول 20 ملغ', en: 'Rabeprazole 20mg', ing: 'رابيبرازول', co: 'ألترا ميديكا', cat: 'أمراض هضمية', form: 'أقراص (14)', cost: 16500, price: 21500, stock: 24, min: 6, exp: '2028-08-08', batch: 'ULT-1570' },
+  { ar: 'جافيسكون شراب معدة', en: 'Gaviscon Advance', ing: 'ألجينات الصوديوم', co: 'بحري', cat: 'أمراض هضمية', form: 'شراب (150مل)', cost: 21000, price: 27500, stock: 19, min: 6, exp: '2028-03-15', batch: 'BAH-3801' },
+  { ar: 'دومبيريدون شراب أطفال', en: 'Domperidone Susp', ing: 'دومبيريدون', co: 'يونيفارما', cat: 'أطفال', form: 'شراب (100مل)', cost: 10000, price: 13500, stock: 26, min: 6, exp: '2027-02-28', batch: 'UNI-3520' },
+  { ar: 'تريبتيزول 25 ملغ', en: 'Amitriptyline 25mg', ing: 'أميتريبتيلين', co: 'تاميكو', cat: 'أعصاب ونفسية', form: 'أقراص (30)', cost: 8500, price: 11500, stock: 24, min: 6, exp: '2028-09-02', batch: 'TAM-2040' },
+  { ar: 'كاربامازيبين 200 ملغ', en: 'Carbamazepine 200mg', ing: 'كاربامازيبين', co: 'الرازي', cat: 'أعصاب ونفسية', form: 'أقراص (30)', cost: 14000, price: 18500, stock: 18, min: 5, exp: '2028-07-12', batch: 'RAZ-7740' },
+  { ar: 'فينلافاكسين 75 ملغ', en: 'Venlafaxine XR 75', ing: 'فينلافاكسين', co: 'ابن حيان', cat: 'أعصاب ونفسية', form: 'كبسولات (28)', cost: 25000, price: 32500, stock: 14, min: 4, exp: '2028-05-18', batch: 'IBH-3995' },
+  { ar: 'لوتين + زياكسانثين للعين', en: 'Lutein Eye Support', ing: 'لوتين وفيتامينات للعين', co: 'غلوبال فارما', cat: 'عينية وأذنية', form: 'كبسولات (30)', cost: 26000, price: 34000, stock: 12, min: 4, exp: '2028-10-01', batch: 'GLB-1850' },
+  { ar: 'صوديوم كروموغليكات عين', en: 'Cromolyn Eye Drops', ing: 'كروموغليكات الصوديوم 2%', co: 'حلب فارما', cat: 'عينية وأذنية', form: 'قطرة (10مل)', cost: 10500, price: 14000, stock: 21, min: 6, exp: '2028-06-29', batch: 'ALP-9910' },
+  { ar: 'موكسيفلوكساسين قطرة عين', en: 'Moxifloxacin Eye', ing: 'موكسيفلوكساسين 0.5%', co: 'ابن النفيس', cat: 'عينية وأذنية', form: 'قطرة (5مل)', cost: 16000, price: 21000, stock: 17, min: 5, exp: '2028-08-14', batch: 'IBN-9810' },
+  { ar: 'فيورامين شراب فاتح شهية', en: 'Cyproheptadine Syrup', ing: 'سيبروهيبتادين', co: 'شفاء', cat: 'أطفال', form: 'شراب (100مل)', cost: 9500, price: 12500, stock: 23, min: 6, exp: '2028-04-02', batch: 'SHI-1650' },
+  { ar: 'لايسين + فيتامينات أطفال', en: 'Kids Multivitamin Syrup', ing: 'فيتامينات متعددة للأطفال', co: 'باراك', cat: 'أطفال', form: 'شراب (120مل)', cost: 16500, price: 21500, stock: 28, min: 6, exp: '2028-09-25', batch: 'BAR-2020' },
+  { ar: 'أسبارتيم بديل سكر (100)', en: 'Sugar Free Sweetener', ing: 'محلي دايت', co: 'سيتي فارما', cat: 'سكري وغدد', form: 'أقراص (100)', cost: 11000, price: 14500, stock: 31, min: 8, exp: '2029-05-01', batch: 'CIT-1930' },
+  { ar: 'ألفا ليبويك أسيد 600', en: 'Alpha Lipoic 600mg', ing: 'حمض ألفا ليبويك', co: 'ألترا ميديكا', cat: 'سكري وغدد', form: 'أقراص (30)', cost: 28000, price: 36500, stock: 16, min: 5, exp: '2028-07-19', batch: 'ULT-1580' },
+  { ar: 'كولاجين + فيتامين سي', en: 'Collagen Plus C', ing: 'كولاجين بحري + فيتامين سي', co: 'غلوبال فارما', cat: 'فيتامينات ومكملات', form: 'أقراص (30)', cost: 34000, price: 44000, stock: 13, min: 4, exp: '2028-08-30', batch: 'GLB-1860' },
+  { ar: 'جلوكوزامين + كوندرويتين', en: 'Glucosamine Joint', ing: 'جلوكوزامين + كوندرويتين', co: 'باراك', cat: 'فيتامينات ومكملات', form: 'أقراص (30)', cost: 31000, price: 40500, stock: 15, min: 4, exp: '2028-06-14', batch: 'BAR-2030' },
+  { ar: 'بانديرم كريم ثلاثي', en: 'Triple Action Cream', ing: 'بيتاميثازون + جنتاميسين + نيستاتين', co: 'دلتا', cat: 'جلدية وموضعية', form: 'كريم (20غ)', cost: 12000, price: 16000, stock: 36, min: 8, exp: '2028-04-28', batch: 'DEL-1750' },
+  { ar: 'أكني ديرم جل لحب الشباب', en: 'Adapalene Gel 0.1%', ing: 'أدابالين', co: 'بي بي آي', cat: 'جلدية وموضعية', form: 'جل (30غ)', cost: 22000, price: 28500, stock: 18, min: 5, exp: '2028-09-12', batch: 'BPI-8980' },
+  { ar: 'بنزويل بيروكسايد 5% جل', en: 'Benzoyl Peroxide 5%', ing: 'بنزويل بيروكسايد', co: 'ميديكو', cat: 'جلدية وموضعية', form: 'جل (30غ)', cost: 17500, price: 23000, stock: 15, min: 5, exp: '2027-01-30', batch: 'MED-1060' },
+  { ar: 'واقي شمسي SPF50+', en: 'Sunscreen Cream 50+', ing: 'حماية واسعة UVA/UVB', co: 'سيتي فارما', cat: 'جلدية وموضعية', form: 'كريم (50مل)', cost: 38000, price: 49000, stock: 11, min: 4, exp: '2028-11-20', batch: 'CIT-1940' },
+  { ar: 'أسيكلوفير كريم شفاه', en: 'Acyclovir Cream 5%', ing: 'أسيكلوفير موضعي', co: 'أوبري', cat: 'جلدية وموضعية', form: 'كريم (5غ)', cost: 10000, price: 13500, stock: 27, min: 6, exp: '2028-05-07', batch: 'OUB-2850' },
+  { ar: 'غسول فم كلورهيكسيدين', en: 'Chlorhexidine Mouthwash', ing: 'كلورهيكسيدين 0.12%', co: 'أوغاريت', cat: 'جلدية وموضعية', form: 'محلول (200مل)', cost: 14000, price: 18500, stock: 24, min: 6, exp: '2028-10-10', batch: 'UGA-2150' },
+  { ar: 'ليدوكائين جل مخدر موضعي', en: 'Lidocaine Gel 2%', ing: 'ليدوكائين', co: 'الرازي', cat: 'جلدية وموضعية', form: 'جل (30غ)', cost: 11000, price: 14500, stock: 20, min: 5, exp: '2028-07-01', batch: 'RAZ-7760' },
+  { ar: 'فيتامين E كبسولات 400', en: 'Vitamin E 400 IU', ing: 'توكوفيرول', co: 'ألفا', cat: 'فيتامينات ومكملات', form: 'كبسولات (30)', cost: 16000, price: 21000, stock: 25, min: 6, exp: '2028-08-19', batch: 'ALP-5901' },
+  { ar: 'باروكسيتين 20 ملغ', en: 'Paroxetine 20mg', ing: 'باروكسيتين', co: 'دياموند', cat: 'أعصاب ونفسية', form: 'أقراص (30)', cost: 20500, price: 27000, stock: 12, min: 4, exp: '2028-03-11', batch: 'DIA-6850' },
+  { ar: 'توفيرانين غسول نسائي', en: 'Intimate Wash Gentle', ing: 'حمض اللاكتيك + بابونج', co: 'سيتي فارما', cat: 'نسائية وحمل', form: 'غسول (200مل)', cost: 22000, price: 29000, stock: 14, min: 4, exp: '2028-12-01', batch: 'CIT-1950' },
+  { ar: 'إبرة حديد وريدي 100 ملغ', en: 'Iron Sucrose 100mg IV', ing: 'سكروز الحديد', co: 'ابن النفيس', cat: 'فيتامينات ومكملات', form: 'أمبول (5)', cost: 36000, price: 47000, stock: 9, min: 4, exp: '2028-04-15', batch: 'IBN-9850' },
+  { ar: 'ثنائي هيدروكودئين بديل طبيعي (بابونج)', en: 'Chamomile Cough Syrup', ing: 'بابونج + زعتر + عسل', co: 'شفاء', cat: 'حساسية وتنفس', form: 'شراب (120مل)', cost: 14500, price: 19000, stock: 29, min: 8, exp: '2028-06-22', batch: 'SHI-1660' },
+  { ar: 'فلوكونازول شراب فطري', en: 'Fluconazole Susp', ing: 'فلوكونازول 50ملغ/5مل', co: 'بي بي آي', cat: 'مضادات حيوية', form: 'شراب (35مل)', cost: 15000, price: 19500, stock: 13, min: 4, exp: '2027-09-12', batch: 'BPI-8990' },
+  { ar: 'نيكسيم أكياس 10 ملغ أطفال', en: 'Esomeprazole Sachet 10', ing: 'إيزوميبرازول', co: 'ابن حيان', cat: 'أطفال', form: 'أكياس (14)', cost: 23000, price: 30000, stock: 16, min: 5, exp: '2028-05-05', batch: 'IBH-3998' },
+  { ar: 'لوتريا 0.5 قطرة عين للضغط', en: 'Timolol Eye Drops 0.5%', ing: 'تيمولول ماليات', co: 'حلب فارما', cat: 'عينية وأذنية', form: 'قطرة (5مل)', cost: 11500, price: 15000, stock: 18, min: 5, exp: '2028-07-08', batch: 'ALP-9920' },
+  { ar: 'ديكسبانثينول بخاخ أنف', en: 'Saline + Panthenol Nasal', ing: 'ماء بحر + بانثينول', co: 'بحري', cat: 'حساسية وتنفس', form: 'بخاخ (30مل)', cost: 13500, price: 18000, stock: 27, min: 6, exp: '2028-10-25', batch: 'BAH-3901' },
+  { ar: 'كابوتين 25 ملغ للضغط الطارئ', en: 'Captopril 25mg', ing: 'كابتوبريل', co: 'تاميكو', cat: 'قلب وضغط', form: 'أقراص (20)', cost: 7800, price: 10500, stock: 44, min: 10, exp: '2028-08-03', batch: 'TAM-2050' },
+  { ar: 'فلوفوكسامين 50 ملغ', en: 'Fluvoxamine 50mg', ing: 'فلوفوكسامين', co: 'يونيفارما', cat: 'أعصاب ونفسية', form: 'أقراص (30)', cost: 18500, price: 24500, stock: 14, min: 4, exp: '2028-06-17', batch: 'UNI-3530' },
+  { ar: 'تينيدازول 500 ملغ', en: 'Tinidazole 500mg', ing: 'تينيدازول', co: 'آسيا', cat: 'مضادات حيوية', form: 'أقراص (4)', cost: 9000, price: 12000, stock: 33, min: 8, exp: '2028-11-04', batch: 'ASI-4999' },
+  { ar: 'ميروبينيم 1 غ فيال', en: 'Meropenem 1g IV', ing: 'ميروبينيم', co: 'الرازي', cat: 'مضادات حيوية', form: 'فيال (1)', cost: 42000, price: 54000, stock: 7, min: 3, exp: '2028-03-09', batch: 'RAZ-7780' },
+  { ar: 'أمبيسلين + سولباكتام 1.5 غ', en: 'Sulbactam/Ampicillin 1.5', ing: 'أمبيسلين + سولباكتام', co: 'ابن حيان', cat: 'مضادات حيوية', form: 'فيال (1)', cost: 17500, price: 23000, stock: 19, min: 6, exp: '2028-04-12', batch: 'IBH-3999' },
+  { ar: 'أوميبرازول + بيكربونات صوديوم', en: 'Omeprazole Sodium Bicarb', ing: 'أوميبرازول سريع التحرر', co: 'ألترا ميديكا', cat: 'أمراض هضمية', form: 'كبسولات (20)', cost: 19000, price: 25000, stock: 21, min: 6, exp: '2028-09-30', batch: 'ULT-1590' },
+  { ar: 'فوار فيتامين B مع زنك', en: 'B-Complex + Zinc Efferv', ing: 'فيتامينات ب + زنك', co: 'ألفا', cat: 'فيتامينات ومكملات', form: 'فوار (10)', cost: 15000, price: 19500, stock: 26, min: 6, exp: '2028-10-12', batch: 'ALP-5920' },
+  { ar: 'لوشن حلاقة وتهدئة بعد الليزر', en: 'Soothing Post-Care Cream', ing: 'ألوفيرا + بانثينول', co: 'سيتي فارما', cat: 'جلدية وموضعية', form: 'كريم (50مل)', cost: 19500, price: 25500, stock: 14, min: 4, exp: '2028-12-15', batch: 'CIT-1960' },
+  { ar: 'شاش فازلين معقم للحروق', en: 'Vaseline Gauze Pad', ing: 'شاش مشبع بالفازلين', co: 'أوغاريت', cat: 'مستلزمات طبية', form: 'ظرف (1)', cost: 6500, price: 9500, stock: 38, min: 10, exp: '2029-04-01', batch: 'UGA-2160' },
+  { ar: 'جهاز قياس ضغط رقمي للذراع', en: 'Digital BP Monitor', ing: 'جهاز قياس ضغط أوتوماتيكي', co: 'غلوبال فارما', cat: 'مستلزمات طبية', form: 'جهاز (1)', cost: 340000, price: 420000, stock: 4, min: 2, exp: '2031-06-01', batch: 'GLB-1870' },
+  { ar: 'جهاز بخاخ رذاذ (نيبولايزر)', en: 'Compressor Nebulizer', ing: 'جهاز استنشاق منزلي', co: 'غلوبال فارما', cat: 'مستلزمات طبية', form: 'جهاز (1)', cost: 390000, price: 485000, stock: 3, min: 2, exp: '2031-06-01', batch: 'GLB-1880' },
+];
+
+export const SYRIAN_COMPANIES: string[] = Array.from(
+  new Set(RAW_SYRIAN_DRUGS.map((d) => d.co))
+).sort((a, b) => a.localeCompare(b, 'ar'));
+
+export const MEDICINE_CATEGORIES: string[] = Array.from(
+  new Set(RAW_SYRIAN_DRUGS.map((d) => d.cat))
+).sort((a, b) => a.localeCompare(b, 'ar'));
+
+export function buildSeedMedicines(branchId = 'br-damascus'): Medicine[] {
+  const nowIso = new Date().toISOString();
+  return RAW_SYRIAN_DRUGS.map((d, idx) => ({
+    id: `med-${String(idx + 1).padStart(3, '0')}`,
+    branchId,
+    tradeNameAr: d.ar,
+    tradeNameEn: d.en,
+    activeIngredient: d.ing,
+    company: d.co,
+    category: d.cat,
+    dosageForm: d.form,
+    barcode: `621${String(100000000 + idx * 137).slice(0, 9)}`,
+    costSyp: d.cost,
+    priceSyp: d.price,
+    stock: d.stock,
+    minStock: d.min,
+    expiryDate: d.exp,
+    batchNumber: d.batch,
+    updatedAt: nowIso,
+  }));
+}
